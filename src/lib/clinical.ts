@@ -292,12 +292,14 @@ export function computeClinicalStats(
 
   const medsTakenCount = checkins.filter((c) => c.meds_taken).length;
   const missedMedsCount = checkins.length - medsTakenCount;
-  const adherencePct =
-    checkins.length > 0
-      ? Math.round((medsTakenCount / checkins.length) * 100)
-      : 100;
-
   const todayMedsTaken = todayMedLogs.filter((m) => m.taken).length;
+
+  const totalAdherenceEvents = checkins.length + todayMedLogs.length;
+  const totalAdherenceDone = medsTakenCount + todayMedsTaken;
+  const adherencePct =
+    totalAdherenceEvents > 0
+      ? Math.round((totalAdherenceDone / totalAdherenceEvents) * 100)
+      : 100;
 
   const symptomSet = new Set<string>();
   for (const c of checkins) {

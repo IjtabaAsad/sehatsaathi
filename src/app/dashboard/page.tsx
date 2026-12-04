@@ -149,6 +149,12 @@ function DashboardContent() {
   const [targetDia, setTargetDia] = useState("90");
   const [targetSugar, setTargetSugar] = useState("180");
   const [savingLimits, setSavingLimits] = useState(false);
+  const [logVitalOpen, setLogVitalOpen] = useState(false);
+  const [logVitalType, setLogVitalType] = useState<"bp" | "sugar">("bp");
+  const [logSys, setLogSys] = useState("");
+  const [logDia, setLogDia] = useState("");
+  const [logSugar, setLogSugar] = useState("");
+  const [savingVital, setSavingVital] = useState(false);
 
   const [addMedOpen, setAddMedOpen] = useState(false);
   const [draftMeds, setDraftMeds] = useState<MedicationItem[]>([
@@ -246,6 +252,48 @@ function DashboardContent() {
       setError(err instanceof Error ? err.message : "Delete parent failed");
     } finally {
       setDeletingPatient(false);
+    }
+  }
+
+  async function handleCaregiverLogVital(e: React.FormEvent) {
+    e.preventDefault();
+    if (!data?.patient || savingVital) return;
+    setSavingVital(true);
+    try {
+      const payload =
+        logVitalType === "bp"
+          ? {
+              patientId: data.patient.id,
+              type: "bp" as const,
+              systolic: logSys,
+              diastolic: logDia,
+              source: "caregiver" as const,
+            }
+          : {
+              patientId: data.patient.id,
+              type: "sugar" as const,
+              sugar_mg_dl: logSugar,
+              source: "caregiver" as const,
+            };
+      const res = await fetch("/api/vitals", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload),
+      });
+      const json = (await res.json()) as { ok?: boolean; error?: string };
+      if (!res.ok || !json.ok) {
+        throw new Error(json.error || "Failed saving reading");
+      }
+      setLogVitalOpen(false);
+      setLogSys("");
+      setLogDia("");
+      setLogSugar("");
+      showToast(logVitalType === "bp" ? "BP reading logged" : "Blood sugar logged");
+      await fetchDashboard(false);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Failed saving reading");
+    } finally {
+      setSavingVital(false);
     }
   }
 
@@ -1264,6 +1312,18 @@ function DashboardContent() {
                           14D
                         </button>
                       </div>
+
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setLogVitalType(chartTab);
+                          setLogVitalOpen(true);
+                        }}
+                        className="inline-flex items-center gap-1 rounded-xl border border-[#EAE3DC] bg-white px-2.5 py-1.5 text-[11px] font-medium text-[#28030F] hover:bg-[#F6F2ED] cursor-pointer"
+                      >
+                        <Plus className="h-3.5 w-3.5" />
+                        <span>{isUr ? "ریڈنگ درج کریں" : "Log Reading"}</span>
+                      </button>
                     </div>
                   </div>
 
@@ -2447,6 +2507,127 @@ function DashboardContent() {
               </button>
             </div>
           </div>
+        </div>
+      )}
+
+      {/* LOG MANUAL VITAL MODAL */}
+      {logVitalOpen && (
+        <div
+          dir="ltr"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-[#28030F]/30 p-4 backdrop-blur-xs"
+          onClick={() => !savingVital && setLogVitalOpen(false)}
+        >
+          <form
+            onSubmit={(e) => void handleCaregiverLogVital(e)}
+            className="w-full max-w-sm rounded-[24px] border border-[#EAE3DC] bg-white p-6 shadow-heidi-md space-y-4"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex items-center justify-between border-b border-[#EAE3DC] pb-3">
+              <h3 className="font-editorial text-lg text-[#28030F]">
+                {isUr ? "نئی ریڈنگ درج کریں" : "Log BP or Blood Sugar"}
+              </h3>
+              <button
+                type="button"
+                onClick={() => setLogVitalOpen(false)}
+                className="rounded-lg p-1 text-[#6F5A60] hover:bg-[#F6F2ED] cursor-pointer"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            </div>
+
+            <div className="inline-flex w-full rounded-xl border border-[#EAE3DC] bg-[#F6F2ED] p-1 text-xs font-medium">
+              <button
+                type="button"
+                onClick={() => setLogVitalType("bp")}
+                className={`flex-1 rounded-lg py-1.5 cursor-pointer ${
+                  logVitalType === "bp"
+                    ? "bg-white text-[#28030F] shadow-heidi-xs"
+                    : "text-[#6F5A60]"
+                }`}
+              >
+                Blood Pressure
+              </button>
+              <button
+                type="button"
+                onClick={() => setLogVitalType("sugar")}
+                className={`flex-1 rounded-lg py-1.5 cursor-pointer ${
+                  logVitalType === "sugar"
+                    ? "bg-white text-[#28030F] shadow-heidi-xs"
+                    : "text-[#6F5A60]"
+                }`}
+              >
+                Blood Sugar
+              </button>
+            </div>
+
+            {logVitalType === "bp" ? (
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <label className="mb-1 block text-xs text-[#6F5A60]">
+                    Systolic (mmHg)
+                  </label>
+                  <input
+                    type="number"
+                    min={50}
+                    max={280}
+                    required
+                    placeholder="130"
+                    value={logSys}
+                    onChange={(e) => setLogSys(e.target.value)}
+                    className="font-data h-10 w-full rounded-xl border border-[#EAE3DC] px-3 text-sm text-[#28030F]"
+                  />
+                </div>
+                <div>
+                  <label className="mb-1 block text-xs text-[#6F5A60]">
+                    Diastolic (mmHg)
+                  </label>
+                  <input
+                    type="number"
+                    min={30}
+                    max={180}
+                    required
+                    placeholder="82"
+                    value={logDia}
+                    onChange={(e) => setLogDia(e.target.value)}
+                    className="font-data h-10 w-full rounded-xl border border-[#EAE3DC] px-3 text-sm text-[#28030F]"
+                  />
+                </div>
+              </div>
+            ) : (
+              <div>
+                <label className="mb-1 block text-xs text-[#6F5A60]">
+                  Blood Sugar (mg/dL)
+                </label>
+                <input
+                  type="number"
+                  min={20}
+                  max={900}
+                  required
+                  placeholder="145"
+                  value={logSugar}
+                  onChange={(e) => setLogSugar(e.target.value)}
+                  className="font-data h-10 w-full rounded-xl border border-[#EAE3DC] px-3 text-sm text-[#28030F]"
+                />
+              </div>
+            )}
+
+            <div className="flex justify-end gap-2 pt-1">
+              <button
+                type="button"
+                onClick={() => setLogVitalOpen(false)}
+                className="h-9 rounded-xl border border-[#EAE3DC] px-4 text-xs font-medium text-[#6F5A60] cursor-pointer"
+              >
+                Cancel
+              </button>
+              <button
+                type="submit"
+                disabled={savingVital}
+                className="h-9 rounded-xl bg-[#28030F] px-4 text-xs font-medium text-white hover:bg-[#3e0b1b] disabled:opacity-50 cursor-pointer"
+              >
+                {savingVital ? "Saving..." : "Save Reading"}
+              </button>
+            </div>
+          </form>
         </div>
       )}
 

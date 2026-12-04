@@ -213,6 +213,13 @@ export function PatientAppView({
   const [visionError, setVisionError] = useState<string | null>(null);
   const fileInputRef = useRef<HTMLInputElement | null>(null);
 
+  // Manual BP / Sugar entry state
+  const [manualType, setManualType] = useState<"bp" | "sugar">("bp");
+  const [manualSys, setManualSys] = useState("");
+  const [manualDia, setManualDia] = useState("");
+  const [manualSugar, setManualSugar] = useState("");
+  const [manualSaving, setManualSaving] = useState(false);
+
   const loadPatient = useCallback(async () => {
     try {
       const qs = patientIdentifier
@@ -656,6 +663,66 @@ export function PatientAppView({
     } finally {
       setVisionLoading(false);
       if (fileInputRef.current) fileInputRef.current.value = "";
+    }
+  }
+
+  async function submitManualVital(e: React.FormEvent) {
+    e.preventDefault();
+    if (manualSaving) return;
+    primeSafariAudio();
+    setManualSaving(true);
+    setVisionError(null);
+    setVisionResult(null);
+    setPreviewUrl(null);
+
+    try {
+      const payload =
+        manualType === "bp"
+          ? {
+              patientId: patient?.id ?? patientIdentifier,
+              type: "bp" as const,
+              systolic: manualSys,
+              diastolic: manualDia,
+              source: "manual" as const,
+            }
+          : {
+              patientId: patient?.id ?? patientIdentifier,
+              type: "sugar" as const,
+              sugar_mg_dl: manualSugar,
+              source: "manual" as const,
+            };
+
+      const res = await fetch("/api/vitals", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload),
+      });
+      const data = await parseJsonSafe<VisionResponse>(res);
+      if (!res.ok || !data?.ok) {
+        throw new Error(
+          data?.error ||
+            (isUrdu
+              ? "ریڈنگ محفوظ نہیں ہو سکی، درست نمبر درج کریں۔"
+              : "Could not save reading. Check the numbers and try again.")
+        );
+      }
+
+      setVisionResult(data);
+      if (data.triage?.risk_level) setRisk(data.triage.risk_level);
+      if (data.triage?.is_emergency) setIsEmergency(true);
+      setManualSys("");
+      setManualDia("");
+      setManualSugar("");
+
+      if (data.confirmation_urdu) {
+        void playNaturalUrduTts(data.confirmation_urdu);
+      }
+    } catch (err) {
+      setVisionError(
+        err instanceof Error ? err.message : "Failed saving reading"
+      );
+    } finally {
+      setManualSaving(false);
     }
   }
 
@@ -1289,6 +1356,137 @@ export function PatientAppView({
                   </button>
                 </div>
               )}
+
+              {/* Manual BP / Blood Sugar Entry Card */}
+              <form
+                onSubmit={(e) => void submitManualVital(e)}
+                dir={isUrdu ? "rtl" : "ltr"}
+                className={`rounded-2xl border border-[#EAE3DC] bg-[#FCFAF8] p-4 space-y-3.5 ${
+                  isUrdu ? "text-right" : "text-left"
+                }`}
+              >
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <p className={`text-xs font-semibold text-[#28030F] ${copyFont}`}>
+                    {isUrdu
+                      ? "یا خود نمبر درج کریں"
+                      : lang === "roman"
+                        ? "Ya khud number darj karein"
+                        : "Or enter reading manually"}
+                  </p>
+                  <div
+                    dir="ltr"
+                    className="inline-flex rounded-xl border border-[#EAE3DC] bg-white p-0.5 text-[11px] font-semibold"
+                  >
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setManualType("bp");
+                        setVisionError(null);
+                      }}
+                      className={`rounded-lg px-3 py-1 transition cursor-pointer ${
+                        manualType === "bp"
+                          ? "bg-[#28030F] text-white"
+                          : "text-[#6F5A60] hover:text-[#28030F]"
+                      }`}
+                    >
+                      {isUrdu ? "بلڈ پریشر" : "BP"}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setManualType("sugar");
+                        setVisionError(null);
+                      }}
+                      className={`rounded-lg px-3 py-1 transition cursor-pointer ${
+                        manualType === "sugar"
+                          ? "bg-[#28030F] text-white"
+                          : "text-[#6F5A60] hover:text-[#28030F]"
+                      }`}
+                    >
+                      {isUrdu ? "شوگر" : "Sugar"}
+                    </button>
+                  </div>
+                </div>
+
+                {manualType === "bp" ? (
+                  <div dir="ltr" className="grid grid-cols-2 gap-2.5">
+                    <div>
+                      <label className={`mb-1 block text-[11px] font-medium text-[#6F5A60] ${copyFont}`}>
+                        {isUrdu ? "اوپر والا (Systolic)" : "Systolic (top)"}
+                      </label>
+                      <input
+                        type="number"
+                        inputMode="numeric"
+                        min={50}
+                        max={280}
+                        placeholder="130"
+                        value={manualSys}
+                        onChange={(e) => setManualSys(e.target.value)}
+                        className="font-data h-12 w-full rounded-xl border border-[#EAE3DC] bg-white px-3 text-center text-lg font-semibold text-[#28030F] outline-none focus:border-[#28030F]"
+                      />
+                    </div>
+                    <div>
+                      <label className={`mb-1 block text-[11px] font-medium text-[#6F5A60] ${copyFont}`}>
+                        {isUrdu ? "نیچے والا (Diastolic)" : "Diastolic (bottom)"}
+                      </label>
+                      <input
+                        type="number"
+                        inputMode="numeric"
+                        min={30}
+                        max={180}
+                        placeholder="82"
+                        value={manualDia}
+                        onChange={(e) => setManualDia(e.target.value)}
+                        className="font-data h-12 w-full rounded-xl border border-[#EAE3DC] bg-white px-3 text-center text-lg font-semibold text-[#28030F] outline-none focus:border-[#28030F]"
+                      />
+                    </div>
+                  </div>
+                ) : (
+                  <div dir="ltr">
+                    <label className={`mb-1 block text-[11px] font-medium text-[#6F5A60] ${copyFont}`}>
+                      {isUrdu ? "بلڈ شوگر (mg/dL)" : "Blood Sugar (mg/dL)"}
+                    </label>
+                    <input
+                      type="number"
+                      inputMode="numeric"
+                      min={20}
+                      max={900}
+                      placeholder="145"
+                      value={manualSugar}
+                      onChange={(e) => setManualSugar(e.target.value)}
+                      className="font-data h-12 w-full rounded-xl border border-[#EAE3DC] bg-white px-3 text-center text-lg font-semibold text-[#28030F] outline-none focus:border-[#28030F]"
+                    />
+                  </div>
+                )}
+
+                <button
+                  type="submit"
+                  disabled={
+                    manualSaving ||
+                    (manualType === "bp"
+                      ? !manualSys.trim() || !manualDia.trim()
+                      : !manualSugar.trim())
+                  }
+                  className={`flex h-11 w-full items-center justify-center gap-2 rounded-xl bg-[#28030F] text-xs font-semibold text-[#FCFAF8] transition hover:bg-[#3A0A1A] disabled:opacity-45 cursor-pointer ${copyFont}`}
+                >
+                  {manualSaving ? (
+                    <Loader2 className="h-4 w-4 animate-spin" />
+                  ) : (
+                    <Heart className="h-4 w-4 text-[#FBF582]" />
+                  )}
+                  <span>
+                    {manualSaving
+                      ? isUrdu
+                        ? "محفوظ ہو رہا ہے..."
+                        : "Saving..."
+                      : isUrdu
+                        ? "ریڈنگ محفوظ کریں"
+                        : lang === "roman"
+                          ? "Reading Save Karein"
+                          : "Save Reading"}
+                  </span>
+                </button>
+              </form>
             </section>
           )}
 

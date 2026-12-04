@@ -33,6 +33,11 @@ export const metadata: Metadata = {
   description:
     "Installable Urdu voice companion (PWA) for parents paired with a real-time caregiver health portal and 1-page doctor briefs.",
   manifest: "/manifest.json",
+  appleWebApp: {
+    capable: true,
+    title: "SehatSaathi",
+    statusBarStyle: "default",
+  },
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {

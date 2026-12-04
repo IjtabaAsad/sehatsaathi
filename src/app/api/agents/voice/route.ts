@@ -41,7 +41,7 @@ const VOICE_SCHEMA: Schema = {
     meds_taken: {
       type: Type.BOOLEAN,
       description:
-        "True if the patient confirms taking scheduled medication; false if missed or skipped.",
+        "Set FALSE ONLY if the patient explicitly mentions forgetting, skipping, or not taking medicine (e.g., 'dawai nahi li', 'goli bhool gaya', 'missed dose'). If they took meds OR did not mention medicine at all (general symptoms/check-in), set TRUE.",
     },
     symptoms: {
       type: Type.ARRAY,
@@ -164,6 +164,7 @@ CRITICAL LANGUAGE SEPARATION RULES:
 - transcript_en and agent_reply_en MUST be 100% plain English (no Urdu/Roman words like "Abba Jan" or "dawai" — say "your medicine", "we have notified your family").
 CLINICAL EXTRACTION:
 - Phrases like "goli bhool gaya" / "dawai nahi li" / "missed dose" => meds_taken: false.
+- If the patient only talks about feeling fine or unwell ("tabiyat theek nahi") WITHOUT mentioning skipping/forgetting medicine => keep meds_taken: true so non-med symptom logs do not falsely penalize medication adherence.
 - Phrases like "sar chakrata hai" / "chakkar" => symptoms: ["dizziness"].
 - Phrases like "seene mein dard" / "chest pain" / "saans phoolna" => symptoms: ["chest pain"] or ["shortness of breath"], severity: "high".
 - If chest pain or severe distress is reported, agent_reply_* must calmly advise calling 1122 or going to Emergency immediately while notifying family.

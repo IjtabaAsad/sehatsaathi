@@ -1,10 +1,13 @@
 <svg width="512" height="512" viewBox="0 0 512 512" fill="none" xmlns="http://www.w3.org/2000/svg">
-  <rect width="512" height="512" rx="116" fill="#28030F" />
-  <g transform="translate(256 256)">
-    <rect x="-42" y="-138" width="84" height="106" rx="42" fill="#FBF582" />
-    <rect x="-42" y="32" width="84" height="106" rx="42" fill="#FBF582" />
-    <rect x="-138" y="-42" width="106" height="84" rx="42" fill="#FBF582" />
-    <rect x="32" y="-42" width="106" height="84" rx="42" fill="#FBF582" />
-    <circle cx="0" cy="0" r="24" fill="#2B6433" stroke="#FCFAF8" stroke-width="6" />
+  <rect width="512" height="512" rx="112" fill="#28030F" />
+  <g transform="translate(96 96) scale(8.8889)">
+    <path
+      d="M18 18C18 11.5 13 6.5 9.2 9.2C6.5 11.2 11.5 18 18 18ZM18 18C24.5 18 29.5 13 26.8 9.2C24.8 6.5 18 11.5 18 18ZM18 18C18 24.5 23 29.5 26.8 26.8C29.5 24.8 24.5 18 18 18ZM18 18C11.5 18 6.5 23 9.2 26.8C11.2 29.5 18 24.5 18 18Z"
+      stroke="#FBF582"
+      strokeWidth="2.1"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    />
+    <circle cx="18" cy="18" r="2.6" fill="#FBF582" />
   </g>
 </svg>
