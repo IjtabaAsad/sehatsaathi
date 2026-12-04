@@ -1,36 +1,35 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# SehatSaathi
 
-## Getting Started
+**Proactive Urdu-First Home Chronic-Care Companion for Aging Parents**  
+Built for **DevFest Pakistan 2026 Buildathon — Agents of Change**
 
-First, run the development server:
+**Live App:** [https://sehatsaathi-flax.vercel.app](https://sehatsaathi-flax.vercel.app)
+
+---
+
+## Problem
+Millions of elderly parents in Pakistan manage hypertension and diabetes at home while their adult children work remotely or abroad. Existing health apps require English literacy, account passwords, and manual data entry—causing missed medication doses, unlogged home BP/sugar readings, and delayed warning signs before emergencies.
+
+## Solution
+SehatSaathi pairs a **zero-password, installable Parent PWA** (with natural Pakistani Urdu, Roman Urdu, and English support + spoken Urdu audio replies) with a **real-time Caregiver Portal**.
+
+### Core AI Agents & Clinical Guardrails
+- **Multilingual Voice Check-in Agent:** Parents tap once and speak naturally in Urdu about how they feel or missed doses. Gemini extracts structured symptoms, severity, and adherence, then speaks back a calming reply in natural Urdu audio.
+- **Vision Meter Reader & Retake Shield:** Reads home blood pressure monitor and glucometer photos using Gemini Vision while strictly refusing to guess digits on blurry or obscured screens—paired with quick manual entry fallback.
+- **Prescription Parsing Agent:** Extracts medicines, dosages, and Pakistani daily slots (*Subah / Dopahar / Raat*) directly from prescription photos during onboarding.
+- **Clinical Trend Triage & Escalation Agents:** Evaluates 14-day vitals and adherence trends against personalized targets, enforces deterministic Rescue `1122` emergency thresholds (`BP ≥ 180/120`, `Sugar ≥ 350` or `< 55`, chest pain/breathlessness), generates caregiver alert previews, and compiles a printable 1-page **Doctor Visit Brief**.
+
+## Tech Stack
+- **Frontend & Backend:** Next.js 16 (App Router), React, TypeScript, Tailwind CSS
+- **AI & Speech:** Google Gemini (`@google/genai`), Gemini Urdu TTS + Google Cloud TTS Chirp 3 HD fallback
+- **Database & Auth:** Supabase PostgreSQL & Storage
+- **Deployment:** Vercel
+
+## Local Development
 
 ```bash
+npm install
 npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
-
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
-
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
-
-## Learn More
-
-To learn more about Next.js, take a look at the following resources:
-
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
-
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
-
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+Configure environment variables in `.env.local` (`NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY`, `GEMINI_API_KEY`, `GOOGLE_CLOUD_PROJECT`, `GOOGLE_CLOUD_LOCATION`).
