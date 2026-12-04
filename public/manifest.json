@@ -1,0 +1,19 @@
+{
+  "name": "SehatSaathi — Parent Companion",
+  "short_name": "SehatSaathi",
+  "description": "Proactive Pakistani Urdu voice chronic-care companion for parents and elderly family members.",
+  "start_url": "/patient?pwa=1",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#FCFAF8",
+  "theme_color": "#28030F",
+  "orientation": "portrait",
+  "icons": [
+    {
+      "src": "/pwa-icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}

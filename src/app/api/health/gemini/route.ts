@@ -1,27 +1,30 @@
 import { NextResponse } from "next/server";
-import { GoogleGenAI } from "@google/genai";
+import {
+  GEMINI_FLASH_MODEL,
+  formatAiErrorMessage,
+  runWithGeminiFallback,
+} from "@/lib/gemini";
 
 export async function GET() {
   try {
-    const ai = new GoogleGenAI({
-  vertexai: true,
-  project: process.env.GOOGLE_CLOUD_PROJECT,
-  location: process.env.GOOGLE_CLOUD_LOCATION || "global",
-});
-
-const response = await ai.models.generateContent({
-  model: "gemini-3.8-flash",
-  contents: "Reply with one short Urdu greeting in Roman Urdu confirming Gemini is connected.",
-});
+    const { result: response, backend } = await runWithGeminiFallback((ai) =>
+      ai.models.generateContent({
+        model: GEMINI_FLASH_MODEL,
+        contents:
+          "Reply with one short Urdu greeting in Roman Urdu confirming Gemini is connected.",
+      })
+    );
 
     return NextResponse.json({
       ok: true,
-      project: process.env.GOOGLE_CLOUD_PROJECT,
+      backend,
+      model: GEMINI_FLASH_MODEL,
+      project: process.env.GOOGLE_CLOUD_PROJECT ?? null,
       reply: response.text,
     });
   } catch (error) {
     return NextResponse.json(
-      { ok: false, error: error instanceof Error ? error.message : String(error) },
+      { ok: false, error: formatAiErrorMessage(error) },
       { status: 500 }
     );
   }
