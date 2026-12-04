@@ -7,10 +7,10 @@ import {
 } from "@google/genai";
 
 export const GEMINI_FLASH_MODEL =
-  process.env.GEMINI_MODEL?.trim() || "gemini-3.8-flash";
+  process.env.GEMINI_MODEL?.trim() || "gemini-3.5-flash-lite";
 
 export const GEMINI_FALLBACK_MODEL =
-  process.env.GEMINI_FALLBACK_MODEL?.trim() || "gemini-3.5-flash-lite";
+  process.env.GEMINI_FALLBACK_MODEL?.trim() || "gemini-3.8-flash";
 
 let cachedVertexClient: GoogleGenAI | null = null;
 let cachedApiKeyClient: GoogleGenAI | null = null;
@@ -40,8 +40,8 @@ function getVertexClient(): GoogleGenAI | null {
       project,
       location: process.env.GOOGLE_CLOUD_LOCATION?.trim() || "global",
       httpOptions: {
-        timeout: 22000,
-        retryOptions: { attempts: 2, initialDelay: 0.5, maxDelay: 2 },
+        timeout: 15000,
+        retryOptions: { attempts: 1 },
       },
       ...(credentials ? { googleAuthOptions: { credentials } } : {}),
     });
@@ -59,8 +59,8 @@ function getApiKeyClient(): GoogleGenAI | null {
       apiKey,
       apiVersion: "v1beta",
       httpOptions: {
-        timeout: 22000,
-        retryOptions: { attempts: 2, initialDelay: 0.5, maxDelay: 2 },
+        timeout: 15000,
+        retryOptions: { attempts: 1 },
       },
     });
   }

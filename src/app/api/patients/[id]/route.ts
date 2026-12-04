@@ -72,3 +72,44 @@ export async function PATCH(
     );
   }
 }
+
+export async function DELETE(
+  _request: Request,
+  { params }: { params: Promise<{ id: string }> }
+) {
+  try {
+    const { id } = await params;
+    const supabase = getSupabaseAdmin();
+
+    // Clean child telemetry rows first so parent deletion succeeds regardless of FK cascade setup.
+    const childDeletes = await Promise.all([
+      supabase.from("medication_logs").delete().eq("patient_id", id),
+      supabase.from("vitals_logs").delete().eq("patient_id", id),
+      supabase.from("checkin_logs").delete().eq("patient_id", id),
+      supabase.from("agent_events").delete().eq("patient_id", id),
+      supabase.from("alerts").delete().eq("patient_id", id),
+    ]);
+
+    for (const res of childDeletes) {
+      if (res.error) {
+        throw new Error(res.error.message);
+      }
+    }
+
+    const { error } = await supabase.from("patients").delete().eq("id", id);
+    if (error) {
+      throw new Error(error.message);
+    }
+
+    return NextResponse.json({ ok: true, deletedId: id });
+  } catch (error) {
+    console.error("Patient delete error:", error);
+    return NextResponse.json(
+      {
+        ok: false,
+        error: error instanceof Error ? error.message : String(error),
+      },
+      { status: 500 }
+    );
+  }
+}

@@ -138,6 +138,11 @@ function DashboardContent() {
   const [paletteOpen, setPaletteOpen] = useState(false);
   const [shareOpen, setShareOpen] = useState(false);
   const [signOutConfirmOpen, setSignOutConfirmOpen] = useState(false);
+  const [deleteTarget, setDeleteTarget] = useState<{
+    id: string;
+    name: string;
+  } | null>(null);
+  const [deletingPatient, setDeletingPatient] = useState(false);
   const [copiedLink, setCopiedLink] = useState(false);
   const [limitsOpen, setLimitsOpen] = useState(false);
   const [targetSys, setTargetSys] = useState("140");
@@ -217,6 +222,32 @@ function DashboardContent() {
     },
     [selectedPatientId]
   );
+
+  async function handleDeletePatient() {
+    if (!deleteTarget) return;
+    setDeletingPatient(true);
+    try {
+      const res = await fetch(`/api/patients/${deleteTarget.id}`, {
+        method: "DELETE",
+      });
+      const payload = (await res.json()) as { ok?: boolean; error?: string };
+      if (!res.ok || !payload.ok) {
+        throw new Error(payload.error || "Could not delete parent");
+      }
+      const deletedId = deleteTarget.id;
+      const deletedName = deleteTarget.name;
+      setDeleteTarget(null);
+      if (selectedPatientId === deletedId) {
+        setSelectedPatientId("");
+      }
+      showToast(`${deletedName} removed`);
+      await fetchDashboard(false, selectedPatientId === deletedId ? "" : undefined);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Delete parent failed");
+    } finally {
+      setDeletingPatient(false);
+    }
+  }
 
   useEffect(() => {
     void fetchDashboard(false);
@@ -935,28 +966,47 @@ function DashboardContent() {
                   {data.patients.map((p) => {
                     const active = p.id === patient.id;
                     return (
-                      <button
+                      <div
                         key={p.id}
-                        type="button"
-                        onClick={() => {
-                          setSelectedPatientId(p.id);
-                          void fetchDashboard(false, p.id);
-                          setPatientMenuOpen(false);
-                        }}
-                        className={`flex w-full items-center justify-between gap-2 rounded-xl px-2.5 py-2 text-left text-xs transition cursor-pointer ${
+                        className={`flex items-center gap-1 rounded-xl px-1.5 py-1 transition ${
                           active
-                            ? "bg-[#F6F2ED] font-semibold text-[#28030F]"
+                            ? "bg-[#F6F2ED] text-[#28030F]"
                             : "text-[#6F5A60] hover:bg-[#FCFAF8] hover:text-[#28030F]"
                         }`}
                       >
-                        <div className="min-w-0">
-                          <p className="truncate">{p.name}</p>
-                          <p className="truncate text-[10px] text-[#8A757B]">
-                            Age {p.age} · {p.conditions?.[0] || "Care"}
-                          </p>
-                        </div>
-                        {active && <Check className="h-3.5 w-3.5 shrink-0 text-[#28030F]" />}
-                      </button>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setSelectedPatientId(p.id);
+                            void fetchDashboard(false, p.id);
+                            setPatientMenuOpen(false);
+                          }}
+                          className={`flex min-w-0 flex-1 items-center justify-between gap-2 px-1 py-1 text-left text-xs cursor-pointer ${
+                            active ? "font-semibold text-[#28030F]" : ""
+                          }`}
+                        >
+                          <div className="min-w-0">
+                            <p className="truncate">{p.name}</p>
+                            <p className="truncate text-[10px] text-[#8A757B]">
+                              Age {p.age} · {p.conditions?.[0] || "Care"}
+                            </p>
+                          </div>
+                          {active && <Check className="h-3.5 w-3.5 shrink-0 text-[#28030F]" />}
+                        </button>
+                        <button
+                          type="button"
+                          aria-label={`Delete ${p.name}`}
+                          title={`Delete ${p.name}`}
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            setPatientMenuOpen(false);
+                            setDeleteTarget({ id: p.id, name: p.name });
+                          }}
+                          className="shrink-0 rounded-lg p-1.5 text-[#8A757B] hover:bg-rose-50 hover:text-rose-700 cursor-pointer"
+                        >
+                          <Trash2 className="h-3.5 w-3.5" />
+                        </button>
+                      </div>
                     );
                   })}
                 </div>
@@ -1610,19 +1660,13 @@ function DashboardContent() {
                           <div key={c.id} className="py-3.5 first:pt-1 last:pb-1 space-y-2">
                             <div className="flex items-center justify-between gap-2">
                               <span className={`inline-flex items-center gap-1.5 text-xs font-medium text-[#6F5A60] ${copyFont}`}>
-                                <span
-                                  className={`h-1.5 w-1.5 rounded-full ${
-                                    c.meds_taken ? "bg-[#28030F]" : "bg-amber-500"
-                                  }`}
-                                />
+                                <span className="h-1.5 w-1.5 rounded-full bg-[#28030F]" />
                                 <span>
-                                  {c.meds_taken
-                                    ? isUr
-                                      ? "دوائیں لے لیں"
-                                      : "Meds Taken"
+                                  {c.symptoms && c.symptoms.length > 0
+                                    ? c.symptoms.join(", ")
                                     : isUr
-                                      ? "خوراک رہ گئی"
-                                      : "Missed Dose"}
+                                      ? "صوتی بات چیت"
+                                      : "Voice Check-in"}
                                 </span>
                               </span>
                               <span className="font-data text-xs text-[#8A757B]">
@@ -1631,8 +1675,9 @@ function DashboardContent() {
                             </div>
 
                             <p
+                              dir={hasArabicScript(parentText) ? "rtl" : "ltr"}
                               className={`text-sm font-medium leading-relaxed text-[#28030F] break-words ${
-                                hasArabicScript(parentText) ? "urdu-copy" : ""
+                                hasArabicScript(parentText) ? "urdu-copy text-right" : "text-left"
                               }`}
                             >
                               {parentText}
@@ -1640,8 +1685,9 @@ function DashboardContent() {
 
                             <div className="border-l-2 border-[#DFD5CB] pl-3">
                               <p
+                                dir={hasArabicScript(replyText) ? "rtl" : "ltr"}
                                 className={`text-sm leading-relaxed text-[#6F5A60] break-words ${
-                                  hasArabicScript(replyText) ? "urdu-copy" : ""
+                                  hasArabicScript(replyText) ? "urdu-copy text-right" : "text-left"
                                 }`}
                               >
                                 {replyText}
@@ -1930,14 +1976,29 @@ function DashboardContent() {
                         {data.patient.pairing_code || "PAIRED"}
                       </p>
                     </div>
-                    <button
-                      type="button"
-                      onClick={() => setShareOpen(true)}
-                      className="inline-flex items-center gap-1.5 rounded-xl bg-[#28030F] px-3.5 py-2 text-xs font-medium text-[#FCFAF8] hover:bg-[#3e0b1b] cursor-pointer"
-                    >
-                      <Smartphone className="h-3.5 w-3.5" />
-                      <span>Pair Phone Link</span>
-                    </button>
+                    <div className="flex flex-wrap items-center gap-2">
+                      <button
+                        type="button"
+                        onClick={() => setShareOpen(true)}
+                        className="inline-flex items-center gap-1.5 rounded-xl bg-[#28030F] px-3.5 py-2 text-xs font-medium text-[#FCFAF8] hover:bg-[#3e0b1b] cursor-pointer"
+                      >
+                        <Smartphone className="h-3.5 w-3.5" />
+                        <span>Pair Phone Link</span>
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() =>
+                          setDeleteTarget({
+                            id: data.patient!.id,
+                            name: data.patient!.name,
+                          })
+                        }
+                        className="inline-flex items-center gap-1.5 rounded-xl border border-rose-200 bg-rose-50 px-3.5 py-2 text-xs font-medium text-rose-700 hover:bg-rose-100 cursor-pointer"
+                      >
+                        <Trash2 className="h-3.5 w-3.5" />
+                        <span>{isUr ? "والد/والدہ حذف کریں" : "Delete Parent"}</span>
+                      </button>
+                    </div>
                   </div>
                 </div>
               </div>
@@ -2383,6 +2444,55 @@ function DashboardContent() {
                 className="h-9 rounded-xl bg-[#28030F] px-5 text-xs font-medium text-white hover:bg-[#3e0b1b] disabled:opacity-50 cursor-pointer"
               >
                 {savingMeds ? "Saving..." : "Save to Schedule"}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* DELETE PARENT CONFIRMATION MODAL */}
+      {deleteTarget && (
+        <div
+          dir="ltr"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-[#28030F]/30 p-4 backdrop-blur-xs"
+          onClick={() => !deletingPatient && setDeleteTarget(null)}
+        >
+          <div
+            className="w-full max-w-sm rounded-[24px] border border-[#EAE3DC] bg-white p-6 shadow-heidi-md space-y-4"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="space-y-1.5">
+              <h3 className="font-editorial text-lg text-[#28030F]">
+                {isUr
+                  ? `کیا ${deleteTarget.name} کو حذف کرنا ہے؟`
+                  : `Delete ${deleteTarget.name}?`}
+              </h3>
+              <p className={`text-xs leading-relaxed text-[#6F5A60] ${copyFont}`}>
+                {isUr
+                  ? "اس سے والد/والدہ کی تمام ریڈنگز، دوائیں اور صوتی ریکارڈ ہمیشہ کے لیے ختم ہو جائیں گے۔"
+                  : "This permanently removes their medications, vitals, alerts, and voice check-ins. The parent pairing code will stop working."}
+              </p>
+            </div>
+            <div className="flex items-center justify-end gap-2 pt-1">
+              <button
+                type="button"
+                disabled={deletingPatient}
+                onClick={() => setDeleteTarget(null)}
+                className="h-9 rounded-xl border border-[#EAE3DC] bg-white px-4 text-xs font-medium text-[#6F5A60] hover:bg-[#F6F2ED] hover:text-[#28030F] cursor-pointer disabled:opacity-50"
+              >
+                {isUr ? "منسوخ" : "Cancel"}
+              </button>
+              <button
+                type="button"
+                disabled={deletingPatient}
+                onClick={() => void handleDeletePatient()}
+                className="h-9 rounded-xl bg-rose-600 px-4 text-xs font-medium text-white hover:bg-rose-700 cursor-pointer disabled:opacity-60"
+              >
+                {deletingPatient
+                  ? "Deleting..."
+                  : isUr
+                    ? "حذف کریں"
+                    : "Delete Parent"}
               </button>
             </div>
           </div>

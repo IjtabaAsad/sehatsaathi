@@ -43,16 +43,22 @@ export function VoiceBentoVisual({ isUr }: { isUr: boolean }) {
                 ))}
               </div>
             </div>
-            <p className="urdu-copy truncate text-sm font-medium text-[#28030F]">
+            <p
+              dir="rtl"
+              className="urdu-copy truncate text-right text-sm font-medium text-[#28030F]"
+            >
               صبح کی دوائی کھا لی، طبیعت بہتر ہے
             </p>
           </div>
         </div>
 
         {/* Quiet caregiver log pill below */}
-        <div className="ml-auto flex w-fit items-center gap-2 rounded-xl border border-[#EAE3DC] bg-white px-3 py-1.5 shadow-heidi-xs">
+        <div
+          dir={isUr ? "rtl" : "ltr"}
+          className="ml-auto flex w-fit items-center gap-2 rounded-xl border border-[#EAE3DC] bg-white px-3 py-1.5 shadow-heidi-xs"
+        >
           <span className="h-1.5 w-1.5 rounded-full bg-[#2B6433]" />
-          <span className="text-[11px] font-medium text-[#28030F]">
+          <span className={`text-[11px] font-medium text-[#28030F] ${isUr ? "urdu-copy" : ""}`}>
             {isUr ? "فیملی پورٹل میں محفوظ" : "Saved to Family Timeline"}
           </span>
         </div>

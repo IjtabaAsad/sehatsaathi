@@ -289,10 +289,13 @@ export default function MarketingHomePage() {
                     )}
                   </button>
 
-                  <div className="flex-1 space-y-2">
-                    <div className="flex items-center justify-between text-xs font-medium text-[#6F5A60]">
-                      <span className={`inline-flex items-center gap-1.5 ${copyFont}`}>
-                        <Volume2 className="h-3.5 w-3.5 text-[#28030F]" />
+                  <div className="flex-1 space-y-2 min-w-0">
+                    <div className="flex items-center justify-between gap-2 text-xs font-medium text-[#6F5A60]">
+                      <span
+                        dir={isUr ? "rtl" : "ltr"}
+                        className={`inline-flex items-center gap-1.5 ${copyFont}`}
+                      >
+                        <Volume2 className="h-3.5 w-3.5 shrink-0 text-[#28030F]" />
                         <span>
                           {isUr
                             ? "والدین کی اردو آواز سنیں"
@@ -307,19 +310,22 @@ export default function MarketingHomePage() {
                         </span>
                       )}
                     </div>
-                    <p className="urdu-copy text-[16px] font-medium text-[#28030F]">
+                    <p
+                      dir="rtl"
+                      className="urdu-copy text-right text-[16px] font-medium text-[#28030F]"
+                    >
                       {activeClip.urduText}
                     </p>
                   </div>
                 </div>
 
-                <div className="flex items-center justify-between rounded-xl bg-[#FCFAF8] border border-[#EAE3DC] px-3.5 py-2.5 text-xs text-[#6F5A60]">
-                  <span className={copyFont}>
+                <div className="flex items-center justify-between gap-2 rounded-xl bg-[#FCFAF8] border border-[#EAE3DC] px-3.5 py-2.5 text-xs text-[#6F5A60]">
+                  <span className={lang === "roman" ? copyFont : ""}>
                     {lang === "roman"
                       ? activeClip.summaryRoman
                       : activeClip.summaryEn}
                   </span>
-                  <span className="inline-flex items-center gap-1.5 font-medium text-[#28030F]">
+                  <span className="inline-flex shrink-0 items-center gap-1.5 font-medium text-[#28030F]">
                     <span className="h-1.5 w-1.5 rounded-full bg-[#2B6433]" />
                     <span>Synced</span>
                   </span>
@@ -328,16 +334,24 @@ export default function MarketingHomePage() {
 
               {/* Right Focal Artifact: Clean Minimal Snapshot */}
               <div className="lg:col-span-5 rounded-2xl border border-[#EAE3DC] bg-white p-6 shadow-heidi-sm flex flex-col justify-between space-y-5">
-                <div className="flex items-center justify-between">
+                <div className="flex items-center justify-between gap-3">
                   <div>
-                    <p className={`text-[11px] font-medium uppercase tracking-wider text-[#8A757B] ${copyFont}`}>
+                    <p
+                      dir={isUr ? "rtl" : "ltr"}
+                      className={`text-[11px] font-medium uppercase tracking-wider text-[#8A757B] ${
+                        isUr ? "urdu-copy text-right" : ""
+                      }`}
+                    >
                       {isUr ? "فیملی پورٹل" : "Family Care Portal"}
                     </p>
                     <p className="font-editorial mt-0.5 text-2xl text-[#28030F]">
                       Tariq Mehmood
                     </p>
                   </div>
-                  <span className="inline-flex items-center gap-1.5 text-xs font-medium text-[#28030F]">
+                  <span
+                    dir={isUr ? "rtl" : "ltr"}
+                    className={`inline-flex items-center gap-1.5 text-xs font-medium text-[#28030F] ${copyFont}`}
+                  >
                     <span className="h-1.5 w-1.5 rounded-full bg-[#2B6433]" />
                     <span>{isUr ? "نارمل" : "On track"}</span>
                   </span>
@@ -345,7 +359,12 @@ export default function MarketingHomePage() {
 
                 <div className="grid grid-cols-2 gap-3">
                   <div className="rounded-xl bg-[#FCFAF8] border border-[#EAE3DC] p-4">
-                    <p className={`text-[11px] text-[#6F5A60] ${copyFont}`}>
+                    <p
+                      dir={isUr ? "rtl" : "ltr"}
+                      className={`text-[11px] text-[#6F5A60] ${
+                        isUr ? "urdu-copy text-right" : "text-left"
+                      }`}
+                    >
                       {isUr ? "تازہ بی پی" : "Blood Pressure"}
                     </p>
                     <p className="font-data mt-1 text-2xl font-medium text-[#28030F]">
@@ -353,7 +372,12 @@ export default function MarketingHomePage() {
                     </p>
                   </div>
                   <div className="rounded-xl bg-[#FCFAF8] border border-[#EAE3DC] p-4">
-                    <p className={`text-[11px] text-[#6F5A60] ${copyFont}`}>
+                    <p
+                      dir={isUr ? "rtl" : "ltr"}
+                      className={`text-[11px] text-[#6F5A60] ${
+                        isUr ? "urdu-copy text-right" : "text-left"
+                      }`}
+                    >
                       {isUr ? "دوائیوں کی پابندی" : "Adherence"}
                     </p>
                     <p className="font-data mt-1 text-2xl font-medium text-[#28030F]">
@@ -363,7 +387,10 @@ export default function MarketingHomePage() {
                 </div>
 
                 <div className="flex items-center justify-between text-xs text-[#6F5A60] pt-1">
-                  <span className={`inline-flex items-center gap-1.5 ${copyFont}`}>
+                  <span
+                    dir={isUr ? "rtl" : "ltr"}
+                    className={`inline-flex items-center gap-1.5 ${copyFont}`}
+                  >
                     <Smartphone className="h-3.5 w-3.5 text-[#28030F]" />
                     <span>
                       {isUr
@@ -383,7 +410,10 @@ export default function MarketingHomePage() {
       <section id="how-it-works" className="px-5 py-16 sm:px-8">
         <div id="parent-pwa" className="mx-auto max-w-[1140px] space-y-10">
           <div className="flex flex-wrap items-end justify-between gap-4">
-            <div className="max-w-xl">
+            <div
+              dir={isUr ? "rtl" : "ltr"}
+              className={`max-w-xl ${isUr ? "text-right" : "text-left"}`}
+            >
               <p className={`text-xs font-medium uppercase tracking-wider text-[#6F5A60] ${copyFont}`}>
                 {isUr
                   ? "پی ڈبلیو اے (PWA) اور خاندانی نظام"
@@ -417,11 +447,14 @@ export default function MarketingHomePage() {
             </Link>
           </div>
 
-          <div className="grid gap-4 md:grid-cols-12">
+          <div className="grid gap-5 md:grid-cols-12">
             {/* Card 1 (7 Cols): Voice Bento */}
-            <div className="md:col-span-7 rounded-2xl border border-[#EAE3DC] bg-[#F6F2ED] p-6 space-y-5">
+            <div className="md:col-span-7 flex flex-col justify-between rounded-3xl border border-[#EAE3DC] bg-white p-6 shadow-heidi-xs transition hover:border-[#DFD5CB] hover:shadow-heidi-sm space-y-5">
               <VoiceBentoVisual isUr={isUr} />
-              <div className="space-y-1.5 px-1">
+              <div
+                dir={isUr ? "rtl" : "ltr"}
+                className={`space-y-1.5 px-1 ${isUr ? "text-right" : "text-left"}`}
+              >
                 <h3
                   className={
                     isUr
@@ -446,9 +479,12 @@ export default function MarketingHomePage() {
             </div>
 
             {/* Card 2 (5 Cols): Meter Vision Bento */}
-            <div className="md:col-span-5 rounded-2xl border border-[#EAE3DC] bg-[#F6F2ED] p-6 space-y-5">
+            <div className="md:col-span-5 flex flex-col justify-between rounded-3xl border border-[#EAE3DC] bg-white p-6 shadow-heidi-xs transition hover:border-[#DFD5CB] hover:shadow-heidi-sm space-y-5">
               <VisionBentoVisual />
-              <div className="space-y-1.5 px-1">
+              <div
+                dir={isUr ? "rtl" : "ltr"}
+                className={`space-y-1.5 px-1 ${isUr ? "text-right" : "text-left"}`}
+              >
                 <h3
                   className={
                     isUr
@@ -473,9 +509,12 @@ export default function MarketingHomePage() {
             </div>
 
             {/* Card 3 (5 Cols): 1-Tap PWA Bento */}
-            <div className="md:col-span-5 rounded-2xl border border-[#EAE3DC] bg-[#F6F2ED] p-6 space-y-5">
+            <div className="md:col-span-5 flex flex-col justify-between rounded-3xl border border-[#EAE3DC] bg-white p-6 shadow-heidi-xs transition hover:border-[#DFD5CB] hover:shadow-heidi-sm space-y-5">
               <PwaBentoVisual />
-              <div className="space-y-1.5 px-1">
+              <div
+                dir={isUr ? "rtl" : "ltr"}
+                className={`space-y-1.5 px-1 ${isUr ? "text-right" : "text-left"}`}
+              >
                 <h3
                   className={
                     isUr
@@ -500,9 +539,12 @@ export default function MarketingHomePage() {
             </div>
 
             {/* Card 4 (7 Cols): Doctor Brief & 1122 Safety Bento */}
-            <div className="md:col-span-7 rounded-2xl border border-[#EAE3DC] bg-[#F6F2ED] p-6 space-y-5">
+            <div className="md:col-span-7 flex flex-col justify-between rounded-3xl border border-[#EAE3DC] bg-white p-6 shadow-heidi-xs transition hover:border-[#DFD5CB] hover:shadow-heidi-sm space-y-5">
               <BriefBentoVisual />
-              <div className="space-y-1.5 px-1">
+              <div
+                dir={isUr ? "rtl" : "ltr"}
+                className={`space-y-1.5 px-1 ${isUr ? "text-right" : "text-left"}`}
+              >
                 <h3
                   className={
                     isUr
@@ -532,7 +574,12 @@ export default function MarketingHomePage() {
       {/* 3. WHY HOMES NEED THIS — Editorial Sticky 5 + 7 Before/After Ledger */}
       <section className="px-5 py-16 sm:px-8">
         <div className="mx-auto grid max-w-[1140px] gap-10 lg:grid-cols-12 items-start">
-          <div className="lg:col-span-5 lg:sticky lg:top-24 space-y-4">
+          <div
+            dir={isUr ? "rtl" : "ltr"}
+            className={`lg:col-span-5 lg:sticky lg:top-24 space-y-4 ${
+              isUr ? "text-right" : "text-left"
+            }`}
+          >
             <p className="text-xs font-semibold uppercase tracking-wider text-[#6F5A60]">
               Why Homes Need This
             </p>
@@ -548,7 +595,7 @@ export default function MarketingHomePage() {
             <p className={`text-[15px] leading-relaxed text-[#6F5A60] ${copyFont}`}>
               {t.marketing.problemSubtitle}
             </p>
-            <div className="grid grid-cols-2 gap-3 pt-2">
+            <div dir="ltr" className="grid grid-cols-2 gap-3 pt-2 text-left">
               <div className="rounded-2xl border border-[#EAE3DC] bg-white p-4">
                 <p className="font-data text-2xl font-semibold text-[#28030F]">
                   0
@@ -580,11 +627,16 @@ export default function MarketingHomePage() {
                   key={pt.num}
                   className="p-6 sm:p-7 flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between"
                 >
-                  <div className="flex items-start gap-4 min-w-0">
+                  <div className="flex items-start gap-4 min-w-0 flex-1">
                     <span className="font-data mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-[#F6F2ED] text-xs font-semibold text-[#28030F]">
                       {pt.num}
                     </span>
-                    <div className="space-y-1.5">
+                    <div
+                      dir={isUr ? "rtl" : "ltr"}
+                      className={`min-w-0 flex-1 space-y-1.5 ${
+                        isUr ? "text-right" : "text-left"
+                      }`}
+                    >
                       <h3
                         className={`text-[#28030F] ${
                           isUr
@@ -732,7 +784,7 @@ export default function MarketingHomePage() {
                   </p>
                 </div>
                 <div className="shrink-0 rounded-2xl border border-[#EAE3DC] bg-[#FCFAF8] px-5 py-4 space-y-1">
-                  <p className="urdu-copy text-sm font-semibold text-[#28030F]">
+                  <p dir="rtl" className="urdu-copy text-right text-sm font-semibold text-[#28030F]">
                     &ldquo;صبح کی گولی کھا لی، سر ہلکا لگ رہا ہے&rdquo;
                   </p>
                   <p className="font-data text-[11px] text-[#6F5A60]">
@@ -771,8 +823,13 @@ export default function MarketingHomePage() {
       {/* 5. CLINICAL GUARDRAILS — Asymmetric 5 + 7 Architecture */}
       <section id="safety" className="px-5 py-16 sm:px-8">
         <div className="mx-auto grid max-w-[1140px] gap-8 lg:grid-cols-12 items-start">
-          <div className="lg:col-span-5 rounded-3xl border border-[#EAE3DC] bg-[#F6F2ED] p-7 space-y-5">
-            <div className="inline-flex items-center gap-2 rounded-xl border border-[#EAE3DC] bg-white px-3 py-1.5 text-xs font-medium text-[#28030F]">
+          <div
+            dir={isUr ? "rtl" : "ltr"}
+            className={`lg:col-span-5 rounded-3xl border border-[#EAE3DC] bg-[#F6F2ED] p-7 space-y-5 ${
+              isUr ? "text-right" : "text-left"
+            }`}
+          >
+            <div dir="ltr" className="inline-flex items-center gap-2 rounded-xl border border-[#EAE3DC] bg-white px-3 py-1.5 text-xs font-medium text-[#28030F]">
               <ShieldCheck className="h-4 w-4" />
               <span>Built-in Clinical Guardrails</span>
             </div>
@@ -788,7 +845,7 @@ export default function MarketingHomePage() {
             <p className={`text-sm leading-relaxed text-[#6F5A60] ${copyFont}`}>
               {t.marketing.safetySubtitle}
             </p>
-            <div className="border-t border-[#EAE3DC] pt-4 text-xs text-[#6F5A60] space-y-1.5">
+            <div dir="ltr" className="border-t border-[#EAE3DC] pt-4 text-left text-xs text-[#6F5A60] space-y-1.5">
               <p className="font-semibold text-[#28030F]">
                 Emergency Fallback Protocol
               </p>
@@ -813,11 +870,16 @@ export default function MarketingHomePage() {
                   key={rule.title}
                   className="flex flex-col gap-3 rounded-2xl border border-[#EAE3DC] bg-white p-5 sm:flex-row sm:items-center sm:justify-between shadow-heidi-xs"
                 >
-                  <div className="flex items-start gap-4 min-w-0">
+                  <div className="flex items-start gap-4 min-w-0 flex-1">
                     <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#F6F2ED] text-[#28030F]">
                       <Icon className="h-4 w-4" />
                     </span>
-                    <div className="space-y-1">
+                    <div
+                      dir={isUr ? "rtl" : "ltr"}
+                      className={`min-w-0 flex-1 space-y-1 ${
+                        isUr ? "text-right" : "text-left"
+                      }`}
+                    >
                       <h3
                         className={`text-[#28030F] ${
                           isUr
@@ -849,7 +911,10 @@ export default function MarketingHomePage() {
       <section id="pricing" className="px-5 py-16 sm:px-8">
         <div className="mx-auto max-w-[1140px] space-y-10">
           <div className="flex flex-wrap items-end justify-between gap-4">
-            <div className="max-w-xl">
+            <div
+              dir={isUr ? "rtl" : "ltr"}
+              className={`max-w-xl ${isUr ? "text-right" : "text-left"}`}
+            >
               <h2
                 className={`text-[#28030F] ${
                   isUr
@@ -904,7 +969,7 @@ export default function MarketingHomePage() {
                       : "border border-[#EAE3DC] bg-white"
                   }`}
                 >
-                  <div>
+                  <div dir={isUr ? "rtl" : "ltr"} className={isUr ? "text-right" : "text-left"}>
                     <div className="flex items-center justify-between gap-2">
                       <h3
                         className={
@@ -926,7 +991,7 @@ export default function MarketingHomePage() {
                       </span>
                     </div>
 
-                    <p className="mt-5 flex items-baseline gap-1.5">
+                    <p dir="ltr" className={`mt-5 flex items-baseline gap-1.5 ${isUr ? "justify-end" : ""}`}>
                       <span className="font-data text-4xl font-medium tracking-tight text-[#28030F]">
                         {price}
                       </span>
@@ -1017,7 +1082,10 @@ export default function MarketingHomePage() {
       {/* 7. CLEAN BORDERLESS TWO-COLUMN FAQ */}
       <section id="faq" className="px-5 py-16 sm:px-8">
         <div className="mx-auto grid max-w-[1140px] gap-10 lg:grid-cols-12 items-start">
-          <div className="lg:col-span-4 space-y-4">
+          <div
+            dir={isUr ? "rtl" : "ltr"}
+            className={`lg:col-span-4 space-y-4 ${isUr ? "text-right" : "text-left"}`}
+          >
             <p className="text-xs font-semibold uppercase tracking-wider text-[#6F5A60]">
               FAQ
             </p>
@@ -1030,11 +1098,12 @@ export default function MarketingHomePage() {
             >
               {t.marketing.faqTitle}
             </h2>
-            <p className="text-sm leading-relaxed text-[#6F5A60]">
+            <p className="text-sm leading-relaxed text-[#6F5A60]" dir="ltr">
               Common questions from families before setting up SehatSaathi on their parent&apos;s phone.
             </p>
             <Link
               href="/patient"
+              dir="ltr"
               className="inline-flex items-center gap-1.5 rounded-xl border border-[#EAE3DC] bg-white px-4 py-2 text-xs font-medium text-[#28030F] hover:bg-[#F6F2ED]"
             >
               <KeyRound className="h-3.5 w-3.5" />
@@ -1049,8 +1118,11 @@ export default function MarketingHomePage() {
                 <div key={item.q} className="py-5">
                   <button
                     type="button"
+                    dir={isUr ? "rtl" : "ltr"}
                     onClick={() => setOpenFaqIdx(open ? null : idx)}
-                    className={`flex w-full items-center justify-between gap-4 text-left text-[15px] font-semibold text-[#28030F] cursor-pointer ${copyFont}`}
+                    className={`flex w-full items-center justify-between gap-4 text-[15px] font-semibold text-[#28030F] cursor-pointer ${
+                      isUr ? "text-right" : "text-left"
+                    } ${copyFont}`}
                   >
                     <span>{item.q}</span>
                     <span
@@ -1068,7 +1140,12 @@ export default function MarketingHomePage() {
                     </span>
                   </button>
                   {open && (
-                    <p className={`mt-3 pr-10 text-sm leading-relaxed text-[#6F5A60] ${copyFont}`}>
+                    <p
+                      dir={isUr ? "rtl" : "ltr"}
+                      className={`mt-3 text-sm leading-relaxed text-[#6F5A60] ${
+                        isUr ? "pl-10 text-right" : "pr-10 text-left"
+                      } ${copyFont}`}
+                    >
                       {item.a}
                     </p>
                   )}

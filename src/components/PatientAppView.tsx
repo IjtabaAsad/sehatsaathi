@@ -18,6 +18,7 @@ import {
   PhoneCall,
   Pill,
   Send,
+  Share,
   Smile,
   Sparkles,
   Undo2,
@@ -26,6 +27,16 @@ import {
 } from "lucide-react";
 import { BotanicalMark } from "@/components/BotanicalMark";
 import { LanguageDropdown } from "@/components/LanguageDropdown";
+
+async function parseJsonSafe<T>(res: Response): Promise<T | null> {
+  const raw = await res.text();
+  if (!raw.trim()) return null;
+  try {
+    return JSON.parse(raw) as T;
+  } catch {
+    return null;
+  }
+}
 import { VoiceOrb, type OrbState } from "@/components/VoiceOrb";
 import { useLanguage } from "@/lib/i18n/LanguageContext";
 import { displayFontClass, hasArabicScript } from "@/lib/i18n/textStyle";
@@ -171,6 +182,7 @@ export function PatientAppView({
     useState<BeforeInstallPromptEvent | null>(null);
   const [isStandalonePwa, setIsStandalonePwa] = useState(false);
   const [showIosInstallHint, setShowIosInstallHint] = useState(false);
+  const [iosGuideOpen, setIosGuideOpen] = useState(false);
   const [installBannerDismissed, setInstallBannerDismissed] = useState(false);
 
   // Voice & Web Audio API Reactive State
@@ -207,10 +219,10 @@ export function PatientAppView({
         ? `?patientId=${encodeURIComponent(patientIdentifier)}`
         : "";
       const res = await fetch(`/api/dashboard${qs}`, { cache: "no-store" });
-      const data = (await res.json()) as PatientDashboardData;
-      if (!res.ok || !data.ok || !data.patient) {
+      const data = await parseJsonSafe<PatientDashboardData>(res);
+      if (!res.ok || !data?.ok || !data.patient) {
         setNotFoundError(
-          data.error || "Invalid or expired family pairing code."
+          data?.error || "Invalid or expired family pairing code."
         );
         return;
       }
@@ -276,7 +288,10 @@ export function PatientAppView({
     }
 
     const ua = window.navigator.userAgent;
-    const isIos = /iPad|iPhone|iPod/.test(ua);
+    const isIos =
+      /iPad|iPhone|iPod/.test(ua) ||
+      (window.navigator.platform === "MacIntel" &&
+        window.navigator.maxTouchPoints > 1);
     if (isIos && !standaloneMatch) {
       setShowIosInstallHint(true);
     }
@@ -310,13 +325,16 @@ export function PatientAppView({
   }, [loadPatient]);
 
   async function handlePwaInstallClick() {
-    if (!installPrompt) return;
-    await installPrompt.prompt();
-    const result = await installPrompt.userChoice;
-    if (result.outcome === "accepted") {
-      setInstallPrompt(null);
-      setIsStandalonePwa(true);
+    if (installPrompt) {
+      await installPrompt.prompt();
+      const result = await installPrompt.userChoice;
+      if (result.outcome === "accepted") {
+        setInstallPrompt(null);
+        setIsStandalonePwa(true);
+      }
+      return;
     }
+    setIosGuideOpen(true);
   }
 
   function dismissInstallBanner() {
@@ -429,9 +447,14 @@ export function PatientAppView({
           transcript: trimmed,
         }),
       });
-      const data = (await res.json()) as VoiceResponse;
-      if (!res.ok || !data.ok) {
-        throw new Error(data.error || "Check-in failed");
+      const data = await parseJsonSafe<VoiceResponse>(res);
+      if (!res.ok || !data?.ok) {
+        throw new Error(
+          data?.error ||
+            (isUrdu
+              ? "جواب آنے میں دیر ہو گئی، براہ کرم دوبارہ کوشش کریں۔"
+              : "Check-in took too long. Please try again.")
+        );
       }
       setVoiceResult(data);
       if (data.triage?.risk_level) setRisk(data.triage.risk_level);
@@ -458,15 +481,21 @@ export function PatientAppView({
       if (patient?.id || patientIdentifier) {
         formData.append("patientId", patient?.id ?? patientIdentifier ?? "");
       }
-      formData.append("audio", audioBlob, "checkin.webm");
+      const ext = audioBlob.type.includes("mp4") ? "mp4" : "webm";
+      formData.append("audio", audioBlob, `checkin.${ext}`);
 
       const res = await fetch("/api/agents/voice", {
         method: "POST",
         body: formData,
       });
-      const data = (await res.json()) as VoiceResponse;
-      if (!res.ok || !data.ok) {
-        throw new Error(data.error || "Audio check-in failed");
+      const data = await parseJsonSafe<VoiceResponse>(res);
+      if (!res.ok || !data?.ok) {
+        throw new Error(
+          data?.error ||
+            (isUrdu
+              ? "جواب آنے میں دیر ہو گئی، براہ کرم دوبارہ کوشش کریں۔"
+              : "Check-in took too long. Please try again.")
+        );
       }
       setVoiceResult(data);
       if (data.triage?.risk_level) setRisk(data.triage.risk_level);
@@ -575,9 +604,14 @@ export function PatientAppView({
         method: "POST",
         body: formData,
       });
-      const data = (await res.json()) as VisionResponse;
-      if (!res.ok) {
-        throw new Error(data.error || "Scan failed");
+      const data = await parseJsonSafe<VisionResponse>(res);
+      if (!res.ok || !data) {
+        throw new Error(
+          data?.error ||
+            (isUrdu
+              ? "تصویر پڑھنے میں مسئلہ آیا، براہ کرم دوبارہ تصویر لیں۔"
+              : "Scan failed. Please retake the photo.")
+        );
       }
       setVisionResult(data);
       if (data.triage?.risk_level) setRisk(data.triage.risk_level);
@@ -780,14 +814,31 @@ export function PatientAppView({
               <KeyRound className="h-3 w-3 opacity-55" />
             </Link>
 
-            <LanguageDropdown variant="icon" />
+            <div className="flex items-center gap-1.5">
+              {!isStandalonePwa && (
+                <button
+                  type="button"
+                  onClick={() => void handlePwaInstallClick()}
+                  className={`inline-flex items-center gap-1.5 rounded-full border border-[#C4DFC9] bg-[#EAF4EC] px-3 py-1.5 text-[11px] font-semibold text-[#2B6433] shadow-heidi-xs transition hover:bg-[#DCEEE0] cursor-pointer ${copyFont}`}
+                >
+                  <Download className="h-3 w-3 shrink-0" />
+                  <span>{isUrdu ? "ایپ لگائیں" : "Install App"}</span>
+                </button>
+              )}
+              <LanguageDropdown variant="icon" />
+            </div>
           </header>
 
           {/* Standalone Install App Banner */}
           {!isStandalonePwa &&
             !installBannerDismissed &&
             (installPrompt || showIosInstallHint) && (
-              <div className="flex items-center justify-between gap-2.5 rounded-2xl border border-[#C4DFC9] bg-[#EAF4EC]/80 px-3.5 py-2.5 text-[#28030F]">
+              <div
+                dir={isUrdu ? "rtl" : "ltr"}
+                className={`flex items-center justify-between gap-2.5 rounded-2xl border border-[#C4DFC9] bg-[#EAF4EC]/80 px-3.5 py-2.5 text-[#28030F] ${
+                  isUrdu ? "text-right" : "text-left"
+                }`}
+              >
                 <p className={`min-w-0 flex-1 text-xs font-medium ${copyFont}`}>
                   {installPrompt
                     ? isUrdu
@@ -796,20 +847,20 @@ export function PatientAppView({
                         ? "Phone mein App install karein"
                         : "Install SehatSaathi App"
                     : isUrdu
-                      ? "Safari میں Share → Add to Home Screen دبائیں"
-                      : "Tap Share → Add to Home Screen"}
+                      ? "آئی فون ہوم اسکرین پر ایپ شامل کریں"
+                      : lang === "roman"
+                        ? "iPhone Home Screen par app lagayein"
+                        : "Add SehatSaathi to iPhone Home Screen"}
                 </p>
-                <div className="flex items-center gap-1.5 shrink-0">
-                  {installPrompt && (
-                    <button
-                      type="button"
-                      onClick={() => void handlePwaInstallClick()}
-                      className={`inline-flex items-center gap-1 rounded-xl bg-[#28030F] px-3 py-1.5 text-[11px] font-semibold text-white hover:bg-[#3A0A1A] cursor-pointer ${copyFont}`}
-                    >
-                      <Download className="h-3 w-3" />
-                      <span>{isUrdu ? "انسٹال" : "Install"}</span>
-                    </button>
-                  )}
+                <div dir="ltr" className="flex items-center gap-1.5 shrink-0">
+                  <button
+                    type="button"
+                    onClick={() => void handlePwaInstallClick()}
+                    className={`inline-flex items-center gap-1 rounded-xl bg-[#28030F] px-3 py-1.5 text-[11px] font-semibold text-white hover:bg-[#3A0A1A] cursor-pointer ${copyFont}`}
+                  >
+                    <Download className="h-3 w-3" />
+                    <span>{isUrdu ? "انسٹال" : "Install"}</span>
+                  </button>
                   <button
                     type="button"
                     aria-label="Dismiss install hint"
@@ -822,9 +873,12 @@ export function PatientAppView({
               </div>
             )}
 
-          {/* Warm Greeting (ALWAYS Left-Locked) + A / A+ / A++ Display Size Toggle */}
+          {/* Warm Greeting + A / A+ / A++ Display Size Toggle */}
           <section className="flex items-end justify-between gap-3 pt-1">
-            <div className="min-w-0 flex-1 text-left">
+            <div
+              dir={isUrdu ? "rtl" : "ltr"}
+              className={`min-w-0 flex-1 ${isUrdu ? "text-right" : "text-left"}`}
+            >
               <p className={`text-sm font-medium text-[#2B6433] ${copyFont}`}>
                 {t.patient.greetingPrefix}
               </p>
@@ -960,7 +1014,16 @@ export function PatientAppView({
                 )}
 
                 {localizedReply && (
-                  <div className="mt-3 rounded-2xl border border-[#EAE3DC] bg-white p-4 text-left shadow-heidi-xs space-y-3">
+                  <div
+                    dir={
+                      hasArabicScript(localizedReply) || isUrdu ? "rtl" : "ltr"
+                    }
+                    className={`mt-3 rounded-2xl border border-[#EAE3DC] bg-white p-4 shadow-heidi-xs space-y-3 ${
+                      hasArabicScript(localizedReply) || isUrdu
+                        ? "text-right"
+                        : "text-left"
+                    }`}
+                  >
                     <p
                       className={`font-medium leading-relaxed text-[#28030F] ${
                         hasArabicScript(localizedReply) ? "urdu-copy" : ""
@@ -969,35 +1032,40 @@ export function PatientAppView({
                       {localizedReply}
                     </p>
                     {lastSpokenUrdu && (
-                      <button
-                        type="button"
-                        disabled={ttsState === "loading"}
-                        onClick={() => void playNaturalUrduTts(lastSpokenUrdu)}
-                        className={`inline-flex min-h-10 items-center gap-2 rounded-xl border border-[#EAE3DC] bg-[#FCFAF8] px-4 py-1.5 text-xs font-semibold text-[#28030F] hover:bg-[#F6F2ED] cursor-pointer ${copyFont}`}
-                      >
-                        {ttsState === "loading" ? (
-                          <Loader2 className="h-3.5 w-3.5 animate-spin" />
-                        ) : (
-                          <Volume2 className="h-3.5 w-3.5 text-[#28030F]" />
-                        )}
-                        <span>{t.patient.playReply}</span>
-                      </button>
+                      <div className={isUrdu ? "flex justify-start" : ""}>
+                        <button
+                          type="button"
+                          disabled={ttsState === "loading"}
+                          onClick={() => void playNaturalUrduTts(lastSpokenUrdu)}
+                          className={`inline-flex min-h-10 items-center gap-2 rounded-xl border border-[#EAE3DC] bg-[#FCFAF8] px-4 py-1.5 text-xs font-semibold text-[#28030F] hover:bg-[#F6F2ED] cursor-pointer ${copyFont}`}
+                        >
+                          {ttsState === "loading" ? (
+                            <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                          ) : (
+                            <Volume2 className="h-3.5 w-3.5 text-[#28030F]" />
+                          )}
+                          <span>{t.patient.playReply}</span>
+                        </button>
+                      </div>
                     )}
                   </div>
                 )}
               </div>
 
-              {/* 4 Unified Minimal Quick Check Tiles (Zero Pastel Rainbow) */}
-              <div className="grid grid-cols-2 gap-2.5 text-left">
+              {/* 4 Unified Minimal Quick Check Tiles */}
+              <div className="grid grid-cols-2 gap-2.5">
                 {quickChips.map((chip) => {
                   const Icon = chip.Icon;
                   return (
                     <button
                       key={chip.label}
                       type="button"
+                      dir={isUrdu ? "rtl" : "ltr"}
                       disabled={voiceLoading}
                       onClick={() => void submitVoiceText(chip.prompt)}
-                      className={`flex min-h-[88px] flex-col justify-between rounded-2xl border p-3.5 transition active:scale-[0.98] disabled:opacity-50 cursor-pointer shadow-heidi-xs ${
+                      className={`flex min-h-[92px] flex-col justify-between rounded-2xl border p-3.5 transition active:scale-[0.98] disabled:opacity-50 cursor-pointer shadow-heidi-xs ${
+                        isUrdu ? "text-right" : "text-left"
+                      } ${
                         chip.urgent
                           ? "border-rose-200 bg-white hover:border-rose-400"
                           : "border-[#EAE3DC] bg-white hover:border-[#28030F]"
@@ -1018,7 +1086,9 @@ export function PatientAppView({
                         )}
                       </div>
                       <span
-                        className={`mt-2 w-full font-semibold leading-snug text-[#28030F] ${copyFont} ${sc.body}`}
+                        className={`mt-2 block w-full font-semibold leading-snug text-[#28030F] ${
+                          isUrdu ? "text-right" : "text-left"
+                        } ${copyFont} ${sc.body}`}
                       >
                         {chip.label}
                       </span>
@@ -1066,7 +1136,10 @@ export function PatientAppView({
             <section
               className={`rounded-[24px] border border-[#EAE3DC] bg-white space-y-5 text-left shadow-heidi-xs ${sc.pad}`}
             >
-              <div>
+              <div
+                dir={isUrdu ? "rtl" : "ltr"}
+                className={isUrdu ? "text-right" : "text-left"}
+              >
                 <h2
                   className={`font-semibold text-[#28030F] ${
                     isUrdu ? "urdu-display" : "font-editorial"
@@ -1183,7 +1256,10 @@ export function PatientAppView({
 
           {/* TAB 3: MEDICINES (CareLink Daily Progress + Slot Filter Pills + Check Rings) */}
           {activeTab === "meds" && (
-            <section className="space-y-4 text-left">
+            <section
+              dir={isUrdu ? "rtl" : "ltr"}
+              className={`space-y-4 ${isUrdu ? "text-right" : "text-left"}`}
+            >
               <div>
                 <h2
                   className={`font-semibold text-[#28030F] ${
@@ -1317,7 +1393,10 @@ export function PatientAppView({
           {/* TAB 4: SOS / FAMILY (MyWisdom Side-by-Side 50/50 Safety Actions) */}
           {activeTab === "help" && (
             <section
-              className={`rounded-[24px] border border-[#EAE3DC] bg-white space-y-5 text-left shadow-heidi-xs ${sc.pad}`}
+              dir={isUrdu ? "rtl" : "ltr"}
+              className={`rounded-[24px] border border-[#EAE3DC] bg-white space-y-5 shadow-heidi-xs ${
+                isUrdu ? "text-right" : "text-left"
+              } ${sc.pad}`}
             >
               <div>
                 <h2
@@ -1444,6 +1523,101 @@ export function PatientAppView({
             })}
           </div>
         </nav>
+        {/* iOS Safari / Mobile Add-to-Home-Screen Install Sheet */}
+        {iosGuideOpen && (
+          <div
+            className="fixed inset-0 z-50 flex items-end justify-center bg-[#28030F]/35 p-4 backdrop-blur-xs sm:items-center"
+            onClick={() => setIosGuideOpen(false)}
+          >
+            <div
+              dir={isUrdu ? "rtl" : "ltr"}
+              onClick={(e) => e.stopPropagation()}
+              className={`w-full max-w-sm rounded-[24px] border border-[#EAE3DC] bg-white p-6 shadow-heidi-md space-y-4 ${
+                isUrdu ? "text-right" : "text-left"
+              }`}
+            >
+              <div className="flex items-start justify-between gap-3">
+                <div>
+                  <h3
+                    className={`text-lg font-semibold text-[#28030F] ${
+                      isUrdu ? "urdu-display" : "font-editorial"
+                    }`}
+                  >
+                    {isUrdu
+                      ? "آئی فون ہوم اسکرین پر ایپ لگائیں"
+                      : lang === "roman"
+                        ? "iPhone par App install karein"
+                        : "Install on iPhone Home Screen"}
+                  </h3>
+                  <p className={`mt-1 text-xs text-[#6F5A60] ${copyFont}`}>
+                    {isUrdu
+                      ? "Safari میں یہ دو آسان قدم مکمل کریں:"
+                      : lang === "roman"
+                        ? "Safari mein yeh 2 aasaan steps karein:"
+                        : "Follow these 2 quick steps in Safari:"}
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setIosGuideOpen(false)}
+                  className="rounded-lg p-1 text-[#6F5A60] hover:bg-[#F6F2ED] cursor-pointer"
+                >
+                  <X className="h-4 w-4" />
+                </button>
+              </div>
+
+              <div className="space-y-2.5">
+                <div className="flex items-start gap-3 rounded-2xl border border-[#EAE3DC] bg-[#FCFAF8] p-3.5">
+                  <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-[#28030F] text-[#FBF582]">
+                    <Share className="h-4 w-4" />
+                  </span>
+                  <div className="text-xs leading-relaxed text-[#28030F]">
+                    <p className={`font-semibold ${copyFont}`}>
+                      {isUrdu
+                        ? "1. نیچے Share آئیکن دبائیں"
+                        : lang === "roman"
+                          ? "1. Neeche Share icon dabayein"
+                          : "1. Tap the Share button in Safari"}
+                    </p>
+                    <p className={`text-[#6F5A60] ${copyFont}`}>
+                      {isUrdu
+                        ? "Safari کے نیچے یا اوپر تیر والے Share بٹن پر کلک کریں"
+                        : "Look for the square with an upward arrow in the Safari toolbar."}
+                    </p>
+                  </div>
+                </div>
+
+                <div className="flex items-start gap-3 rounded-2xl border border-[#EAE3DC] bg-[#FCFAF8] p-3.5">
+                  <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-[#EAF4EC] text-[#2B6433]">
+                    <Download className="h-4 w-4" />
+                  </span>
+                  <div className="text-xs leading-relaxed text-[#28030F]">
+                    <p className={`font-semibold ${copyFont}`}>
+                      {isUrdu
+                        ? "2. 'Add to Home Screen' منتخب کریں"
+                        : lang === "roman"
+                          ? "2. 'Add to Home Screen' chunein"
+                          : "2. Scroll and tap 'Add to Home Screen'"}
+                    </p>
+                    <p className={`text-[#6F5A60] ${copyFont}`}>
+                      {isUrdu
+                        ? "اس کے بعد اوپر دائیں جانب 'Add' دبائیں — ایپ فون پر لگ جائے گی"
+                        : "Then tap Add in the top corner to save SehatSaathi as a standalone app."}
+                    </p>
+                  </div>
+                </div>
+              </div>
+
+              <button
+                type="button"
+                onClick={() => setIosGuideOpen(false)}
+                className={`h-11 w-full rounded-xl bg-[#28030F] text-xs font-semibold text-white hover:bg-[#3A0A1A] cursor-pointer ${copyFont}`}
+              >
+                {isUrdu ? "سمجھ آ گیا" : lang === "roman" ? "Samajh aa gaya" : "Got it"}
+              </button>
+            </div>
+          </div>
+        )}
       </div>
     </div>
   );

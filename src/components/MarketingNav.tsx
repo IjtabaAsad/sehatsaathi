@@ -14,6 +14,7 @@ function MarketingNavInner() {
   const isUr = lang === "ur";
   const [mobileOpen, setMobileOpen] = useState(false);
   const [signedIn, setSignedIn] = useState(false);
+  const [showBanner, setShowBanner] = useState(true);
 
   useEffect(() => {
     try {
@@ -43,10 +44,6 @@ function MarketingNavInner() {
 
   const navLinks = [
     { href: "/#how-it-works", label: t.nav.howItWorks },
-    {
-      href: "/#parent-pwa",
-      label: isUr ? "والدین ایپ" : lang === "roman" ? "Parent App" : "Parent App",
-    },
     { href: "/#safety", label: t.nav.safety },
     { href: "/#pricing", label: t.nav.pricing },
   ];
@@ -54,30 +51,42 @@ function MarketingNavInner() {
   return (
     <>
       {/* Subtle Top Utility Strip — Permanently LTR Locked */}
-      <div
-        className="no-print bg-[#FBF582] px-4 py-2 text-center text-[12.5px] font-normal text-[#28030F]"
-        dir="ltr"
-      >
-        <span className={isUr ? "urdu-copy" : ""}>
-          {isUr
-            ? "پاکستانی خاندانوں کے لیے · گھر کے موجودہ بی پی اور شوگر میٹر کے ساتھ کام کرتا ہے · "
-            : lang === "roman"
-              ? "Pakistani gharano ke liye · Ghar ke maujooda BP aur sugar meter ke sath kaam karta hai · "
-              : "Built for Pakistani families · Works with any home BP monitor or glucometer · "}
-        </span>
-        <Link
-          href="/patient"
-          className={`font-medium underline decoration-[#28030F]/50 underline-offset-4 hover:decoration-[#28030F] ${
-            isUr ? "urdu-copy" : ""
-          }`}
+      {showBanner && (
+        <div
+          className="no-print relative flex items-center justify-center bg-[#FBF582] px-10 py-2 text-center text-[12.5px] font-normal text-[#28030F]"
+          dir="ltr"
         >
-          {isUr
-            ? "والدین کوڈ درج کریں"
-            : lang === "roman"
-              ? "Parent Code Kholein"
-              : "Parent Pairing Code"}
-        </Link>
-      </div>
+          <div>
+            <span className={isUr ? "urdu-copy" : ""}>
+              {isUr
+                ? "پاکستانی خاندانوں کے لیے · گھر کے موجودہ بی پی اور شوگر میٹر کے ساتھ کام کرتا ہے · "
+                : lang === "roman"
+                  ? "Pakistani gharano ke liye · Ghar ke maujooda BP aur sugar meter ke sath kaam karta hai · "
+                  : "Built for Pakistani families · Works with any home BP monitor or glucometer · "}
+            </span>
+            <Link
+              href="/patient"
+              className={`font-medium underline decoration-[#28030F]/50 underline-offset-4 hover:decoration-[#28030F] ${
+                isUr ? "urdu-copy" : ""
+              }`}
+            >
+              {isUr
+                ? "والدین کوڈ درج کریں"
+                : lang === "roman"
+                  ? "Parent Code Kholein"
+                  : "Parent Pairing Code"}
+            </Link>
+          </div>
+          <button
+            type="button"
+            onClick={() => setShowBanner(false)}
+            aria-label="Close announcement banner"
+            className="absolute right-3 top-1/2 -translate-y-1/2 rounded-md p-1 text-[#28030F]/70 transition hover:bg-[#28030F]/10 hover:text-[#28030F] cursor-pointer"
+          >
+            <X className="h-3.5 w-3.5" />
+          </button>
+        </div>
+      )}
 
       {/* Sticky Frosted Header — Permanently LTR Locked */}
       <header

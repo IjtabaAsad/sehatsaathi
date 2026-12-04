@@ -82,12 +82,14 @@ body {
   background-size: 16px 16px;
 }
 
-/* Clean Noto Sans Arabic UI typography for Urdu text ONLY (no direction flip) */
+/* Clean Noto Sans Arabic UI typography for Urdu text with proper RTL ordering */
 html[lang="ur"] .urdu-copy,
 .urdu-copy {
   font-family: var(--font-arabic-sans), system-ui, sans-serif !important;
   font-weight: 600 !important;
   line-height: 1.85;
+  direction: rtl;
+  unicode-bidi: plaintext;
 }
 
 html[lang="ur"] .font-editorial.urdu-display,
@@ -96,6 +98,8 @@ html[lang="ur"] .font-editorial.urdu-display,
   font-family: var(--font-arabic-sans), system-ui, sans-serif !important;
   font-weight: 700 !important;
   line-height: 1.5;
+  direction: rtl;
+  unicode-bidi: plaintext;
 }
 
 [dir="ltr"] .font-data,

@@ -204,7 +204,12 @@ function PatientPairingGateContent() {
             </div>
           )}
 
-          <div className="rounded-[24px] border border-[#EAE3DC] bg-white p-7 shadow-heidi-sm sm:p-8">
+          <div
+            dir={isUrdu ? "rtl" : "ltr"}
+            className={`rounded-[24px] border border-[#EAE3DC] bg-white p-7 shadow-heidi-sm sm:p-8 ${
+              isUrdu ? "text-right" : "text-left"
+            }`}
+          >
             <div className="mb-5 flex items-center justify-between">
               <span className={`inline-flex items-center gap-1.5 text-xs font-medium text-[#2B6433] ${copyFont}`}>
                 <KeyRound className="h-3.5 w-3.5" />
@@ -246,6 +251,7 @@ function PatientPairingGateContent() {
                 </label>
                 <input
                   id="family-pairing-code"
+                  dir="ltr"
                   type="text"
                   value={code}
                   onChange={(e) => {
