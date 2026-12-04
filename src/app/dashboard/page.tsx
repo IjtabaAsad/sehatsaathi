@@ -71,7 +71,7 @@ interface DashboardPayload {
   needs_onboarding?: boolean;
   error?: string;
   caregiver: Caregiver | null;
-  patient: Patient;
+  patient: Patient | null;
   patients: Patient[];
   subscription: SubscriptionRecord | null;
   payments: PaymentRecord[];
@@ -83,7 +83,7 @@ interface DashboardPayload {
   latest_triage_reason_roman: string | null;
   latest_whatsapp_preview: string | null;
   latest_doctor_brief_md: string | null;
-  stats: ClinicalStats;
+  stats: ClinicalStats | null;
   vitals: VitalsLog[];
   checkins: CheckinLog[];
   alerts: AlertRecord[];
@@ -188,17 +188,15 @@ function DashboardContent() {
           : "";
         const res = await fetch(`/api/dashboard${qs}`, { cache: "no-store" });
         const payload = (await res.json()) as DashboardPayload;
-        if (payload.needs_onboarding) {
-          router.replace("/onboarding");
-          return;
-        }
         if (!res.ok || !payload.ok) {
           throw new Error(payload.error || "Failed to load caregiver portal");
         }
         setData(payload);
-        setTargetSys(String(payload.patient.target_systolic ?? 140));
-        setTargetDia(String(payload.patient.target_diastolic ?? 90));
-        setTargetSugar(String(payload.patient.target_sugar_max ?? 180));
+        if (payload.patient) {
+          setTargetSys(String(payload.patient.target_systolic ?? 140));
+          setTargetDia(String(payload.patient.target_diastolic ?? 90));
+          setTargetSugar(String(payload.patient.target_sugar_max ?? 180));
+        }
         if (!syncedPlanRef.current && payload.subscription) {
           syncedPlanRef.current = true;
           const pc = payload.subscription.plan_code;
@@ -217,7 +215,7 @@ function DashboardContent() {
         setLoading(false);
       }
     },
-    [selectedPatientId, router]
+    [selectedPatientId]
   );
 
   useEffect(() => {
@@ -256,7 +254,7 @@ function DashboardContent() {
   async function handleSignOut() {
     await fetch("/api/auth/logout", { method: "POST" });
     localStorage.removeItem("sehatsaathi:caregiver");
-    router.push("/");
+    window.location.assign("/auth");
   }
 
   async function handleAcknowledge(alertId: string) {
@@ -522,6 +520,147 @@ function DashboardContent() {
 
   if (!data) return null;
 
+  if (!data.patient) {
+    const cgName = data.caregiver?.full_name || "Caregiver";
+    return (
+      <div
+        className="min-h-screen w-full overflow-x-hidden bg-[#F6F4F1] text-[#28030F] flex flex-col lg:flex-row"
+        dir="ltr"
+      >
+        <aside className="no-print w-full lg:w-[220px] shrink-0 border-b lg:border-b-0 lg:border-r border-[#EAE3DC] bg-white flex flex-col justify-between p-4 lg:sticky lg:top-0 lg:h-screen">
+          <div className="space-y-6">
+            <div className="flex items-center justify-between px-2 pt-1">
+              <div className="flex items-center gap-2">
+                <BotanicalMark size={15} />
+                <span className="font-editorial text-lg tracking-tight text-[#28030F]">
+                  {t.brand.name}
+                </span>
+              </div>
+              <div className="lg:hidden">
+                <LanguageDropdown variant="icon" />
+              </div>
+            </div>
+
+            <div className="space-y-1">
+              <p className="px-2.5 pb-1 text-[10px] font-semibold uppercase tracking-wider text-[#9E8B90]">
+                Workspace
+              </p>
+              <div className="flex w-full items-center gap-2.5 rounded-xl bg-[#28030F] px-3 py-2 text-xs font-medium text-[#FCFAF8]">
+                <LayoutDashboard className="h-4 w-4 shrink-0" />
+                <span>{isUr ? "جائزہ" : "Overview"}</span>
+              </div>
+              <Link
+                href="/onboarding?from=dashboard"
+                className="flex w-full items-center gap-2.5 rounded-xl px-3 py-2 text-xs font-medium text-[#6F5A60] transition hover:bg-[#F6F2ED] hover:text-[#28030F]"
+              >
+                <Plus className="h-4 w-4 shrink-0" />
+                <span>{t.dashboard.addPatient}</span>
+              </Link>
+            </div>
+          </div>
+
+          <div className="mt-4 border-t border-[#EAE3DC] pt-3">
+            <button
+              type="button"
+              onClick={() => void handleSignOut()}
+              className="flex w-full items-center gap-2 rounded-xl px-3 py-2 text-xs font-medium text-[#6F5A60] transition hover:bg-[#F6F2ED] hover:text-[#28030F] cursor-pointer"
+            >
+              <LogOut className="h-3.5 w-3.5" />
+              <span>{isUr ? "سائن آؤٹ" : "Sign Out"}</span>
+            </button>
+          </div>
+        </aside>
+
+        <div className="flex-1 min-w-0 flex flex-col">
+          <header className="sticky top-0 z-20 flex h-16 w-full items-center justify-between gap-3 border-b border-[#EAE3DC] bg-white/95 px-4 backdrop-blur-md">
+            <div className="flex items-center gap-2.5">
+              <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-[#28030F] text-xs font-semibold text-[#FCFAF8]">
+                {cgName.charAt(0).toUpperCase()}
+              </span>
+              <div>
+                <p className="text-sm font-semibold text-[#28030F]">{cgName}</p>
+                <p className="text-[10px] text-[#6F5A60]">Family Care Workspace</p>
+              </div>
+            </div>
+            <div className="flex items-center gap-2">
+              <div className="hidden lg:block">
+                <LanguageDropdown variant="icon" />
+              </div>
+              <Link
+                href="/onboarding?from=dashboard"
+                className="inline-flex h-9 items-center gap-1.5 rounded-xl bg-[#28030F] px-3.5 text-xs font-medium text-[#FCFAF8] transition hover:bg-[#3e0b1b]"
+              >
+                <Plus className="h-3.5 w-3.5" />
+                <span>{t.dashboard.addPatient}</span>
+              </Link>
+            </div>
+          </header>
+
+          <main className="flex flex-1 items-center justify-center p-6">
+            <div className="w-full max-w-lg rounded-[24px] border border-[#EAE3DC] bg-white p-8 text-center shadow-heidi-sm space-y-5">
+              <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-[#F6F2ED] text-[#28030F]">
+                <BotanicalMark size={20} />
+              </div>
+              <div className="space-y-2">
+                <h1
+                  className={`text-2xl text-[#28030F] ${
+                    isUr ? "urdu-display" : "font-editorial sm:text-3xl"
+                  }`}
+                >
+                  {isUr
+                    ? `خوش آمدید، ${cgName}`
+                    : lang === "roman"
+                      ? `Khush amdeed, ${cgName}`
+                      : `Welcome, ${cgName}`}
+                </h1>
+                <p className={`text-sm leading-relaxed text-[#6F5A60] ${copyFont}`}>
+                  {isUr
+                    ? "اپنے والد یا والدہ کو شامل کریں تاکہ آپ ان کا بی پی، شوگر، دوائیں اور اردو چیک ان لائیو دیکھ سکیں۔"
+                    : lang === "roman"
+                      ? "Apne walid ya walida ko add karein taake aap unka BP, sugar, dawaiyan aur Urdu voice check-ins live dekh sakein."
+                      : "Add your first parent to generate their pairing code, scan prescriptions, and track Urdu voice & vitals check-ins."}
+                </p>
+              </div>
+
+              <div className="pt-1">
+                <Link
+                  href="/onboarding?from=dashboard"
+                  className={`inline-flex h-11 items-center justify-center gap-2 rounded-xl bg-[#28030F] px-6 text-sm font-medium text-[#FCFAF8] transition hover:bg-[#3e0b1b] ${copyFont}`}
+                >
+                  <Plus className="h-4 w-4" />
+                  <span>{t.dashboard.addPatient}</span>
+                </Link>
+              </div>
+            </div>
+          </main>
+        </div>
+      </div>
+    );
+  }
+
+  const patient = data.patient;
+  const stats = data.stats ?? {
+    daysWindow: 14,
+    bpCount: 0,
+    sugarCount: 0,
+    avgSystolic: null,
+    avgDiastolic: null,
+    peakSystolic: null,
+    peakDiastolic: null,
+    latestBp: null,
+    avgSugar: null,
+    peakSugar: null,
+    latestSugar: null,
+    checkinCount: 0,
+    medsTakenCount: 0,
+    adherencePct: 100,
+    missedMedsCount: 0,
+    todayMedsTaken: 0,
+    todayMedsTotal: 0,
+    reportedSymptoms: [],
+    latestCheckin: null,
+  };
+
   const risk = data.current_risk;
   const localizedReason =
     lang === "ur"
@@ -540,31 +679,31 @@ function DashboardContent() {
   const todayTakenIds = new Set(
     (data.today_med_logs ?? []).filter((l) => l.taken).map((l) => l.med_id)
   );
-  const allMeds = data.patient.medications_json ?? [];
+  const allMeds = patient.medications_json ?? [];
   const filteredMeds =
     medSlotFilter === "all"
       ? allMeds
       : allMeds.filter((m) => m.slot === medSlotFilter);
 
-  const cleanWaPhone = data.patient.caregiver_phone.replace(/[^\d]/g, "");
-  const pairingPath = data.patient.pairing_code
-    ? `/p/${data.patient.pairing_code}`
+  const cleanWaPhone = patient.caregiver_phone.replace(/[^\d]/g, "");
+  const pairingPath = patient.pairing_code
+    ? `/p/${patient.pairing_code}`
     : "/patient";
   const origin = typeof window !== "undefined" ? window.location.origin : "";
   const fullPairingUrl = `${origin}${pairingPath}`;
 
-  const latestBpSys = data.stats.latestBp?.systolic;
-  const latestBpDia = data.stats.latestBp?.diastolic;
+  const latestBpSys = stats.latestBp?.systolic;
+  const latestBpDia = stats.latestBp?.diastolic;
   const bpAboveTarget =
     latestBpSys != null &&
     latestBpDia != null &&
-    (latestBpSys > (data.patient.target_systolic || 140) ||
-      latestBpDia > (data.patient.target_diastolic || 90));
+    (latestBpSys > (patient.target_systolic || 140) ||
+      latestBpDia > (patient.target_diastolic || 90));
 
-  const latestSugarVal = data.stats.latestSugar?.sugar_mg_dl;
+  const latestSugarVal = stats.latestSugar?.sugar_mg_dl;
   const sugarAboveTarget =
     latestSugarVal != null &&
-    latestSugarVal > (data.patient.target_sugar_max || 180);
+    latestSugarVal > (patient.target_sugar_max || 180);
 
   const parentAppLabel = isUr ? "والدین ایپ" : "Pair Phone";
 
@@ -794,7 +933,7 @@ function DashboardContent() {
                 </p>
                 <div className="max-h-56 space-y-0.5 overflow-y-auto">
                   {data.patients.map((p) => {
-                    const active = p.id === data.patient.id;
+                    const active = p.id === patient.id;
                     return (
                       <button
                         key={p.id}
@@ -971,13 +1110,13 @@ function DashboardContent() {
                     </span>
                   </div>
                   <p className="font-data text-2xl font-medium text-[#28030F]">
-                    {data.stats.adherencePct}%
+                    {stats.adherencePct}%
                   </p>
                   <div className="h-2 w-full overflow-hidden rounded-full bg-striped-track border border-[#EAE3DC]">
                     <div
                       className="h-full rounded-full bg-[#28030F] transition-all duration-300"
                       style={{
-                        width: `${Math.min(100, data.stats.adherencePct)}%`,
+                        width: `${Math.min(100, stats.adherencePct)}%`,
                       }}
                     />
                   </div>
@@ -1763,7 +1902,7 @@ function DashboardContent() {
                       <div className="mt-1.5 inline-flex rounded-xl border border-[#EAE3DC] bg-[#F6F2ED] p-0.5">
                         {(["Kore", "Charon"] as const).map((persona) => {
                           const active =
-                            (data.patient.voice_persona || "Kore") === persona;
+                            (patient.voice_persona || "Kore") === persona;
                           return (
                             <button
                               key={persona}

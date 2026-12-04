@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useRouter, useSearchParams } from "next/navigation";
+import { useSearchParams } from "next/navigation";
 import { Suspense, useEffect, useState, type FormEvent } from "react";
 import {
   ArrowLeft,
@@ -17,7 +17,6 @@ import { LanguageDropdown } from "@/components/LanguageDropdown";
 import { useLanguage } from "@/lib/i18n/LanguageContext";
 
 function AuthContent() {
-  const router = useRouter();
   const searchParams = useSearchParams();
   const nextUrl = searchParams.get("next");
   const modeParam = searchParams.get("mode");
@@ -36,19 +35,20 @@ function AuthContent() {
   const [showPassword, setShowPassword] = useState(false);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [existingUser, setExistingUser] = useState<{ full_name?: string } | null>(
-    null
-  );
 
   useEffect(() => {
     if (shouldDefaultSignUp) {
       setMode("signup");
     }
     try {
-      const raw = localStorage.getItem("sehatsaathi:caregiver");
-      if (raw) {
-        setExistingUser(JSON.parse(raw) as { full_name?: string });
+      const hasSessionCookie = document.cookie
+        .split(";")
+        .some((c) => c.trim().startsWith("sehat_caregiver_id="));
+      if (hasSessionCookie) {
+        window.location.replace("/dashboard");
+        return;
       }
+      localStorage.removeItem("sehatsaathi:caregiver");
     } catch {
       // Ignore storage error
     }
@@ -94,9 +94,12 @@ function AuthContent() {
         );
       }
 
-      router.push(
-        nextUrl || (mode === "signup" ? "/onboarding" : "/dashboard")
-      );
+      // Both Sign Up and Sign In land directly on the Caregiver Dashboard.
+      const safeTarget =
+        nextUrl && (nextUrl.startsWith("/dashboard") || nextUrl.startsWith("/brief"))
+          ? nextUrl
+          : "/dashboard";
+      window.location.assign(safeTarget);
     } catch (err) {
       setError(err instanceof Error ? err.message : "Request failed");
     } finally {
@@ -152,27 +155,6 @@ function AuthContent() {
           </p>
         </div>
 
-        {/* Existing Signed-In Session Shortcut */}
-        {existingUser && (
-          <div className="flex items-center justify-between gap-3 rounded-2xl border border-[#EAE3DC] bg-white px-4 py-3 shadow-heidi-xs">
-            <div className="min-w-0">
-              <p className="text-[11px] font-medium text-[#6F5A60]">
-                Signed in
-              </p>
-              <p className="truncate text-xs font-semibold text-[#28030F]">
-                {existingUser.full_name || "Caregiver"}
-              </p>
-            </div>
-            <Link
-              href="/dashboard"
-              className="inline-flex shrink-0 items-center gap-1.5 rounded-xl bg-[#28030F] px-3.5 py-2 text-xs font-medium text-[#FCFAF8] hover:bg-[#3e0b1b]"
-            >
-              <span>Dashboard</span>
-              <ArrowRight className="h-3.5 w-3.5" />
-            </Link>
-          </div>
-        )}
-
         {/* Focused Single SaaS Card */}
         <div className="rounded-[24px] border border-[#EAE3DC] bg-white p-6 sm:p-8 shadow-heidi-sm space-y-6">
           {/* Segmented Control */}
@@ -208,8 +190,22 @@ function AuthContent() {
           </div>
 
           {error && (
-            <div className="rounded-xl border border-rose-200 bg-rose-50 px-3.5 py-3 text-xs font-medium text-rose-800">
-              {error}
+            <div className="rounded-xl border border-rose-200 bg-rose-50 px-3.5 py-3 text-xs font-medium text-rose-800 space-y-2">
+              <p>{error}</p>
+              {mode === "signup" &&
+                /already|registered|exists/i.test(error) && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setMode("signin");
+                      setError(null);
+                    }}
+                    className="inline-flex items-center gap-1 rounded-lg bg-[#28030F] px-3 py-1.5 text-[11px] font-semibold text-white hover:bg-[#3e0b1b] cursor-pointer"
+                  >
+                    <span>Switch to Sign In with this email</span>
+                    <ArrowRight className="h-3 w-3" />
+                  </button>
+                )}
             </div>
           )}
 

@@ -185,7 +185,7 @@ export default function MarketingHomePage() {
 
             <div className="flex flex-wrap items-center justify-center gap-3 pt-1">
               <Link
-                href="/onboarding"
+                href="/auth?mode=signup"
                 className={`inline-flex h-[46px] items-center gap-2 rounded-xl bg-[#28030F] px-6 text-[14.5px] font-medium text-[#FCFAF8] transition hover:bg-[#3e0b1b] ${copyFont}`}
               >
                 <span>{t.marketing.ctaStartTrial}</span>
@@ -622,7 +622,7 @@ export default function MarketingHomePage() {
               </h2>
             </div>
             <Link
-              href="/onboarding"
+              href="/auth?mode=signup"
               className="inline-flex items-center gap-1.5 rounded-xl bg-[#28030F] px-4 py-2 text-xs font-medium text-white hover:bg-[#3e0b1b]"
             >
               <span>Start 4-step wizard</span>
@@ -1097,7 +1097,7 @@ export default function MarketingHomePage() {
             </p>
             <div className="flex flex-wrap items-center justify-center gap-3 pt-2">
               <Link
-                href="/onboarding"
+                href="/auth?mode=signup"
                 className={`inline-flex h-[46px] items-center gap-2 rounded-xl bg-[#28030F] px-6 text-[14.5px] font-medium text-white transition hover:bg-[#3e0b1b] ${copyFont}`}
               >
                 <span>{t.marketing.ctaStartTrial}</span>
@@ -1160,7 +1160,7 @@ export default function MarketingHomePage() {
               <Link href="/auth" className={`block text-[#6F5A60] hover:text-[#28030F] ${copyFont}`}>
                 {t.nav.signIn}
               </Link>
-              <Link href="/onboarding" className={`block text-[#6F5A60] hover:text-[#28030F] ${copyFont}`}>
+              <Link href="/auth?mode=signup" className={`block text-[#6F5A60] hover:text-[#28030F] ${copyFont}`}>
                 {t.nav.getStarted}
               </Link>
               <Link href="/patient" className={`block text-[#6F5A60] hover:text-[#28030F] ${copyFont}`}>

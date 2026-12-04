@@ -435,13 +435,11 @@ function OnboardingContent() {
       <header className="sticky top-0 z-30 border-b border-[#EAE3DC] bg-[#FCFAF8]/95 backdrop-blur-md">
         <div className="mx-auto flex h-16 max-w-[960px] items-center justify-between px-5 sm:px-8">
           <Link
-            href={searchParams.get("from") === "dashboard" ? "/dashboard" : "/"}
+            href="/dashboard"
             className="inline-flex items-center gap-2 rounded-xl px-2 py-1 text-xs font-medium text-[#6F5A60] transition hover:bg-[#F6F2ED] hover:text-[#28030F]"
           >
             <ArrowLeft className="h-3.5 w-3.5" />
-            <span>
-              {searchParams.get("from") === "dashboard" ? "Dashboard" : "Home"}
-            </span>
+            <span>Dashboard</span>
           </Link>
 
           <span className="font-data text-xs font-medium text-[#6F5A60]">

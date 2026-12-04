@@ -74,6 +74,7 @@ export async function POST(request: Request) {
       response.cookies.set("sehat_caregiver_id", caregiver.id, {
         path: "/",
         httpOnly: false,
+        sameSite: "lax",
         maxAge: 60 * 60 * 24 * 7,
       });
     }

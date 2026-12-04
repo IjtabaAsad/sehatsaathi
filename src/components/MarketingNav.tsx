@@ -17,11 +17,29 @@ function MarketingNavInner() {
 
   useEffect(() => {
     try {
-      setSignedIn(Boolean(localStorage.getItem("sehatsaathi:caregiver")));
+      const hasCookie = document.cookie
+        .split(";")
+        .some((c) => c.trim().startsWith("sehat_caregiver_id="));
+      if (!hasCookie) {
+        localStorage.removeItem("sehatsaathi:caregiver");
+        setSignedIn(false);
+        return;
+      }
+      setSignedIn(true);
     } catch {
       setSignedIn(false);
     }
   }, [pathname]);
+
+  async function handleSignOut() {
+    try {
+      await fetch("/api/auth/logout", { method: "POST" });
+      localStorage.removeItem("sehatsaathi:caregiver");
+    } finally {
+      setSignedIn(false);
+      window.location.assign("/auth");
+    }
+  }
 
   const navLinks = [
     { href: "/#how-it-works", label: t.nav.howItWorks },
@@ -96,14 +114,23 @@ function MarketingNavInner() {
             <LanguageDropdown variant="icon" />
 
             {signedIn ? (
-              <Link
-                href="/dashboard"
-                className={`inline-flex h-[38px] items-center rounded-xl bg-[#28030F] px-4 text-[13.5px] font-medium text-[#FCFAF8] transition-colors hover:bg-[#3e0b1b] ${
-                  isUr ? "urdu-copy" : ""
-                }`}
-              >
-                {isUr ? "ڈیش بورڈ کھولیں" : "Go to Dashboard"}
-              </Link>
+              <div className="flex items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => void handleSignOut()}
+                  className="hidden sm:inline-flex rounded-xl px-3 py-2 text-[13px] font-medium text-[#6F5A60] transition-colors hover:bg-[#F9F4F1] hover:text-[#28030F] cursor-pointer"
+                >
+                  {isUr ? "سائن آؤٹ" : "Sign Out"}
+                </button>
+                <Link
+                  href="/dashboard"
+                  className={`inline-flex h-[38px] items-center rounded-xl bg-[#28030F] px-4 text-[13.5px] font-medium text-[#FCFAF8] transition-colors hover:bg-[#3e0b1b] ${
+                    isUr ? "urdu-copy" : ""
+                  }`}
+                >
+                  {isUr ? "ڈیش بورڈ کھولیں" : "Go to Dashboard"}
+                </Link>
+              </div>
             ) : (
               <>
                 {pathname !== "/auth" && (
@@ -119,7 +146,7 @@ function MarketingNavInner() {
 
                 {pathname !== "/onboarding" && (
                   <Link
-                    href="/onboarding"
+                    href="/auth?mode=signup"
                     className={`inline-flex h-[38px] items-center rounded-xl bg-[#28030F] px-4 text-[13.5px] font-medium text-[#FCFAF8] transition-colors hover:bg-[#3e0b1b] ${
                       isUr ? "urdu-copy" : ""
                     }`}

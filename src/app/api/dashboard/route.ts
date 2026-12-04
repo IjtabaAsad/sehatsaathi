@@ -1,18 +1,19 @@
 import { cookies } from "next/headers";
 import { NextResponse, connection } from "next/server";
 import { computeClinicalStats, fetchPatientContext } from "@/lib/clinical";
+import { getSupabaseAdmin } from "@/lib/supabase";
 import type { RiskLevel } from "@/lib/types";
 
 export async function GET(request: Request) {
   await connection();
 
-  try {
-    const { searchParams } = new URL(request.url);
-    const patientParam = searchParams.get("patientId")?.trim() || null;
-    const cookieStore = await cookies();
-    const caregiverIdCookie =
-      cookieStore.get("sehat_caregiver_id")?.value?.trim() || null;
+  const { searchParams } = new URL(request.url);
+  const patientParam = searchParams.get("patientId")?.trim() || null;
+  const cookieStore = await cookies();
+  const caregiverIdCookie =
+    cookieStore.get("sehat_caregiver_id")?.value?.trim() || null;
 
+  try {
     const context = await fetchPatientContext(
       patientParam,
       14,
@@ -100,10 +101,61 @@ export async function GET(request: Request) {
   } catch (error) {
     const msg = error instanceof Error ? error.message : String(error);
     if (msg === "ONBOARDING_REQUIRED") {
+      let caregiver = null;
+      let subscription = null;
+      let payments: unknown[] = [];
+
+      if (caregiverIdCookie) {
+        const supabase = getSupabaseAdmin();
+        const [cgRes, subRes, payRes] = await Promise.all([
+          supabase
+            .from("caregivers")
+            .select("*")
+            .eq("id", caregiverIdCookie)
+            .maybeSingle(),
+          supabase
+            .from("subscriptions")
+            .select("*")
+            .eq("caregiver_id", caregiverIdCookie)
+            .order("started_at", { ascending: false })
+            .limit(1)
+            .maybeSingle(),
+          supabase
+            .from("payments")
+            .select("*")
+            .eq("caregiver_id", caregiverIdCookie)
+            .order("paid_at", { ascending: false })
+            .limit(10),
+        ]);
+        caregiver = cgRes.data ?? null;
+        subscription = subRes.data ?? null;
+        payments = payRes.data ?? [];
+      }
+
       return NextResponse.json({
-        ok: false,
+        ok: true,
         needs_onboarding: true,
-        error: "Please add your first parent to begin monitoring.",
+        caregiver,
+        patient: null,
+        patients: [],
+        subscription,
+        payments,
+        latest_payment: payments[0] ?? null,
+        today_med_logs: [],
+        current_risk: "green",
+        is_emergency: false,
+        latest_triage_reason: "",
+        latest_triage_reason_ur: null,
+        latest_triage_reason_roman: null,
+        latest_whatsapp_preview: null,
+        latest_doctor_brief_md: null,
+        share_token: null,
+        stats: null,
+        vitals: [],
+        checkins: [],
+        events: [],
+        alerts: [],
+        active_alerts: [],
       });
     }
     console.error("Dashboard API error:", error);
