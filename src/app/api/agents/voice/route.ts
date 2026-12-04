@@ -6,6 +6,8 @@ import { formatAiErrorMessage, generateStructuredJson } from "@/lib/gemini";
 import { getSupabaseAdmin } from "@/lib/supabase";
 import type { CheckinSeverity } from "@/lib/types";
 
+export const maxDuration = 60;
+
 interface VoiceExtraction {
   transcript_urdu: string;
   transcript_roman: string;

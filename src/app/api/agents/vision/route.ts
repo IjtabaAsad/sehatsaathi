@@ -5,6 +5,8 @@ import { resolvePatientId } from "@/lib/clinical";
 import { formatAiErrorMessage, generateStructuredJson } from "@/lib/gemini";
 import { DEVICE_PHOTOS_BUCKET, getSupabaseAdmin } from "@/lib/supabase";
 
+export const maxDuration = 60;
+
 interface VisionExtraction {
   is_clear: boolean;
   device_type: "bp" | "sugar" | "unknown";

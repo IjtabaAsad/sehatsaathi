@@ -1,7 +1,16 @@
-import { GoogleGenAI, type Part, type Schema } from "@google/genai";
+import {
+  GoogleGenAI,
+  ThinkingLevel,
+  type Part,
+  type Schema,
+  type ThinkingConfig,
+} from "@google/genai";
 
 export const GEMINI_FLASH_MODEL =
   process.env.GEMINI_MODEL?.trim() || "gemini-3.8-flash";
+
+export const GEMINI_FALLBACK_MODEL =
+  process.env.GEMINI_FALLBACK_MODEL?.trim() || "gemini-3.5-flash-lite";
 
 let cachedVertexClient: GoogleGenAI | null = null;
 let cachedApiKeyClient: GoogleGenAI | null = null;
@@ -30,6 +39,10 @@ function getVertexClient(): GoogleGenAI | null {
       vertexai: true,
       project,
       location: process.env.GOOGLE_CLOUD_LOCATION?.trim() || "global",
+      httpOptions: {
+        timeout: 22000,
+        retryOptions: { attempts: 2, initialDelay: 0.5, maxDelay: 2 },
+      },
       ...(credentials ? { googleAuthOptions: { credentials } } : {}),
     });
   }
@@ -41,9 +54,30 @@ function getApiKeyClient(): GoogleGenAI | null {
   if (!apiKey) return null;
 
   if (!cachedApiKeyClient) {
-    cachedApiKeyClient = new GoogleGenAI({ apiKey });
+    // v1beta is required for speechConfig, thinkingLevel, and preview TTS models
+    cachedApiKeyClient = new GoogleGenAI({
+      apiKey,
+      apiVersion: "v1beta",
+      httpOptions: {
+        timeout: 22000,
+        retryOptions: { attempts: 2, initialDelay: 0.5, maxDelay: 2 },
+      },
+    });
   }
   return cachedApiKeyClient;
+}
+
+export function thinkingConfigForModel(model: string): ThinkingConfig | undefined {
+  if (model.includes("lite")) {
+    return { thinkingLevel: ThinkingLevel.MINIMAL };
+  }
+  if (model.includes("gemini-3")) {
+    return { thinkingLevel: ThinkingLevel.LOW };
+  }
+  if (model.includes("gemini-2.5")) {
+    return { thinkingBudget: 0 };
+  }
+  return undefined;
 }
 
 /**
@@ -156,24 +190,62 @@ export interface GenerateJsonOptions {
 }
 
 /**
+ * Executes a Gemini operation on the primary model and automatically falls back
+ * to GEMINI_FALLBACK_MODEL if the primary model is unavailable or overloaded.
+ */
+export async function runWithModelFallback<T>(
+  primaryModel: string,
+  operation: (
+    ai: GoogleGenAI,
+    model: string,
+    backend: "vertexai" | "api_key"
+  ) => Promise<T>,
+  fallbackModel = GEMINI_FALLBACK_MODEL
+): Promise<{ result: T; backend: "vertexai" | "api_key"; modelUsed: string }> {
+  try {
+    const { result, backend } = await runWithGeminiFallback((ai, backend) =>
+      operation(ai, primaryModel, backend)
+    );
+    return { result, backend, modelUsed: primaryModel };
+  } catch (primaryErr) {
+    console.warn(
+      `Primary model "${primaryModel}" failed (${formatAiErrorMessage(primaryErr)}), falling back to "${fallbackModel}".`
+    );
+    if (fallbackModel && fallbackModel !== primaryModel) {
+      const { result, backend } = await runWithGeminiFallback((ai, backend) =>
+        operation(ai, fallbackModel, backend)
+      );
+      return { result, backend, modelUsed: fallbackModel };
+    }
+    throw primaryErr;
+  }
+}
+
+/**
  * Invokes Gemini with structured JSON output and parses the result.
  */
 export async function generateStructuredJson<T>(
   options: GenerateJsonOptions
 ): Promise<T> {
-  const { result: response } = await runWithGeminiFallback((ai) =>
-    ai.models.generateContent({
-      model: options.model ?? GEMINI_FLASH_MODEL,
-      contents: options.contents,
-      config: {
-        systemInstruction: options.systemInstruction,
-        temperature: options.temperature ?? 0.1,
-        responseMimeType: "application/json",
-        ...(options.responseSchema
-          ? { responseSchema: options.responseSchema }
-          : {}),
-      },
-    })
+  const targetModel = options.model ?? GEMINI_FLASH_MODEL;
+  const { result: response } = await runWithModelFallback(
+    targetModel,
+    (ai, model) => {
+      const thinkingConfig = thinkingConfigForModel(model);
+      return ai.models.generateContent({
+        model,
+        contents: options.contents,
+        config: {
+          systemInstruction: options.systemInstruction,
+          temperature: options.temperature ?? 0.1,
+          responseMimeType: "application/json",
+          ...(thinkingConfig ? { thinkingConfig } : {}),
+          ...(options.responseSchema
+            ? { responseSchema: options.responseSchema }
+            : {}),
+        },
+      });
+    }
   );
 
   const text = response.text;
@@ -193,15 +265,21 @@ export async function generateMarkdownText(options: {
   temperature?: number;
   model?: string;
 }): Promise<string> {
-  const { result: response } = await runWithGeminiFallback((ai) =>
-    ai.models.generateContent({
-      model: options.model ?? GEMINI_FLASH_MODEL,
-      contents: options.prompt,
-      config: {
-        systemInstruction: options.systemInstruction,
-        temperature: options.temperature ?? 0.2,
-      },
-    })
+  const targetModel = options.model ?? GEMINI_FLASH_MODEL;
+  const { result: response } = await runWithModelFallback(
+    targetModel,
+    (ai, model) => {
+      const thinkingConfig = thinkingConfigForModel(model);
+      return ai.models.generateContent({
+        model,
+        contents: options.prompt,
+        config: {
+          systemInstruction: options.systemInstruction,
+          temperature: options.temperature ?? 0.2,
+          ...(thinkingConfig ? { thinkingConfig } : {}),
+        },
+      });
+    }
   );
 
   const text = response.text?.trim();

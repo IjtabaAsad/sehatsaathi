@@ -3,6 +3,8 @@ import { Type, type Schema } from "@google/genai";
 import { formatAiErrorMessage, generateStructuredJson } from "@/lib/gemini";
 import type { MedicationItem } from "@/lib/types";
 
+export const maxDuration = 60;
+
 interface PrescriptionExtraction {
   is_readable: boolean;
   medications: {

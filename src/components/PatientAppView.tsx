@@ -399,6 +399,12 @@ export function PatientAppView({
         setAudioLevel(0);
         setTtsState("idle");
       };
+      audio.onerror = () => {
+        URL.revokeObjectURL(url);
+        if (levelRafRef.current) cancelAnimationFrame(levelRafRef.current);
+        setAudioLevel(0);
+        speakBrowserFallback(clean);
+      };
       await audio.play();
     } catch {
       setAudioLevel(0);

@@ -2,6 +2,8 @@ import { NextResponse } from "next/server";
 import { runTriageAgent } from "@/lib/agents/triage";
 import { DEMO_PATIENT_ID } from "@/lib/supabase";
 
+export const maxDuration = 60;
+
 export async function POST(request: Request) {
   try {
     let patientId = DEMO_PATIENT_ID;

@@ -2,6 +2,8 @@ import { NextResponse } from "next/server";
 import { formatAiErrorMessage } from "@/lib/gemini";
 import { synthesizeUrduSpeech, type TtsProvider } from "@/lib/tts";
 
+export const maxDuration = 60;
+
 const DEFAULT_SAMPLE_URDU =
   "السلام علیکم ابا جان! آج آپ کی طبیعت کیسی ہے؟ کیا آپ نے صبح کی دوائی وقت پر لے لی ہے؟";
 

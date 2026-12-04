@@ -5,6 +5,8 @@ import { formatAiErrorMessage } from "@/lib/gemini";
 import { DEMO_PATIENT_ID } from "@/lib/supabase";
 import type { RiskLevel } from "@/lib/types";
 
+export const maxDuration = 60;
+
 export async function POST(request: Request) {
   try {
     let patientId = DEMO_PATIENT_ID;

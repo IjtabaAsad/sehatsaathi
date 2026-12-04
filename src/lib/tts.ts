@@ -1,16 +1,20 @@
 import { Modality } from "@google/genai";
 import { GoogleAuth } from "google-auth-library";
-import { runWithGeminiFallback } from "./gemini";
+import { runWithModelFallback } from "./gemini";
 
 export const GEMINI_TTS_MODEL =
   process.env.GEMINI_TTS_MODEL?.trim() || "gemini-3.8-flash-tts";
+
+export const GEMINI_TTS_FALLBACK_MODEL =
+  process.env.GEMINI_TTS_FALLBACK_MODEL?.trim() ||
+  "gemini-2.5-flash-preview-tts";
 
 export type TtsProvider = "auto" | "gemini" | "chirp3";
 
 export interface TtsSynthesisResult {
   audioBuffer: Buffer;
   contentType: "audio/wav" | "audio/mpeg";
-  providerUsed: "gemini-3.8-flash-tts" | "cloud-tts-chirp3-hd";
+  providerUsed: "gemini-3.8-flash-tts" | "gemini-2.5-flash-preview-tts" | "cloud-tts-chirp3-hd";
   latencyMs: number;
   fallbackReason?: string;
 }
@@ -79,22 +83,29 @@ function ensureWavBuffer(rawBuffer: Buffer, mimeType?: string): Buffer {
 async function synthesizeWithGemini(
   text: string,
   voiceName = "Kore"
-): Promise<{ audioBuffer: Buffer; contentType: "audio/wav" }> {
-  const { result: response } = await runWithGeminiFallback((ai) =>
-    ai.models.generateContent({
-      model: GEMINI_TTS_MODEL,
-      contents: text,
-      config: {
-        responseModalities: [Modality.AUDIO],
-        speechConfig: {
-          voiceConfig: {
-            prebuiltVoiceConfig: {
-              voiceName,
+): Promise<{
+  audioBuffer: Buffer;
+  contentType: "audio/wav";
+  providerUsed: "gemini-3.8-flash-tts" | "gemini-2.5-flash-preview-tts";
+}> {
+  const { result: response, modelUsed } = await runWithModelFallback(
+    GEMINI_TTS_MODEL,
+    (ai, model) =>
+      ai.models.generateContent({
+        model,
+        contents: text,
+        config: {
+          responseModalities: [Modality.AUDIO],
+          speechConfig: {
+            voiceConfig: {
+              prebuiltVoiceConfig: {
+                voiceName,
+              },
             },
           },
         },
-      },
-    })
+      }),
+    GEMINI_TTS_FALLBACK_MODEL
   );
 
   const parts = response.candidates?.[0]?.content?.parts ?? [];
@@ -112,6 +123,10 @@ async function synthesizeWithGemini(
   return {
     audioBuffer: wavBuffer,
     contentType: "audio/wav",
+    providerUsed:
+      modelUsed === GEMINI_TTS_FALLBACK_MODEL
+        ? "gemini-2.5-flash-preview-tts"
+        : "gemini-3.8-flash-tts",
   };
 }
 
@@ -196,8 +211,9 @@ export async function synthesizeUrduSpeech(options: {
   try {
     const res = await synthesizeWithGemini(cleanText, options.geminiVoice);
     return {
-      ...res,
-      providerUsed: "gemini-3.8-flash-tts",
+      audioBuffer: res.audioBuffer,
+      contentType: res.contentType,
+      providerUsed: res.providerUsed,
       latencyMs: Date.now() - start,
     };
   } catch (geminiErr) {
@@ -207,12 +223,20 @@ export async function synthesizeUrduSpeech(options: {
     const reason =
       geminiErr instanceof Error ? geminiErr.message : String(geminiErr);
     const fallbackStart = Date.now();
-    const res = await synthesizeWithChirp3(cleanText, options.chirpVoice);
-    return {
-      ...res,
-      providerUsed: "cloud-tts-chirp3-hd",
-      latencyMs: Date.now() - fallbackStart,
-      fallbackReason: reason,
-    };
+    try {
+      const res = await synthesizeWithChirp3(cleanText, options.chirpVoice);
+      return {
+        ...res,
+        providerUsed: "cloud-tts-chirp3-hd",
+        latencyMs: Date.now() - fallbackStart,
+        fallbackReason: reason,
+      };
+    } catch (chirpErr) {
+      const chirpMsg =
+        chirpErr instanceof Error ? chirpErr.message : String(chirpErr);
+      throw new Error(
+        `Gemini TTS failed (${reason}); Cloud TTS fallback failed (${chirpMsg})`
+      );
+    }
   }
 }
