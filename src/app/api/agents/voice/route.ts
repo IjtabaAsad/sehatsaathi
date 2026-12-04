@@ -217,10 +217,34 @@ CLINICAL EXTRACTION:
       throw new Error(`Failed logging VoiceAgent event: ${eventError.message}`);
     }
 
-    const triage = await runTriageAgent({
-      patientId,
-      triggerSource: "VoiceAgent",
-    });
+    let triage = null;
+    try {
+      triage = await runTriageAgent({
+        patientId,
+        triggerSource: "VoiceAgent",
+      });
+    } catch (triageErr) {
+      console.warn(
+        "VoiceAgent saved check-in but TriageAgent timed out/failed:",
+        formatAiErrorMessage(triageErr)
+      );
+      triage = {
+        risk_level:
+          extracted.severity === "high"
+            ? "red"
+            : extracted.severity === "moderate"
+              ? "amber"
+              : "green",
+        is_emergency: extracted.severity === "high",
+        reason: extracted.agent_reply_en,
+        reason_ur: extracted.agent_reply_urdu,
+        reason_roman: extracted.agent_reply_roman,
+        clinical_patterns: extracted.symptoms,
+        caregiver_guidance: extracted.agent_reply_en,
+        guardrail_note: null,
+        escalation: null,
+      };
+    }
 
     return NextResponse.json({
       ok: true,

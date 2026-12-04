@@ -7,10 +7,21 @@ import {
 } from "@google/genai";
 
 export const GEMINI_FLASH_MODEL =
-  process.env.GEMINI_MODEL?.trim() || "gemini-3.5-flash-lite";
+  process.env.GEMINI_MODEL?.trim() || "gemini-2.5-flash";
 
 export const GEMINI_FALLBACK_MODEL =
-  process.env.GEMINI_FALLBACK_MODEL?.trim() || "gemini-3.8-flash";
+  process.env.GEMINI_FALLBACK_MODEL?.trim() || "gemini-2.5-flash-lite";
+
+export const GEMINI_FALLBACK_CHAIN = Array.from(
+  new Set([
+    GEMINI_FLASH_MODEL,
+    GEMINI_FALLBACK_MODEL,
+    "gemini-2.5-flash-lite",
+    "gemini-2.5-flash",
+    "gemini-3.5-flash-lite",
+    "gemini-3.8-flash",
+  ])
+);
 
 let cachedVertexClient: GoogleGenAI | null = null;
 let cachedApiKeyClient: GoogleGenAI | null = null;
@@ -40,7 +51,7 @@ function getVertexClient(): GoogleGenAI | null {
       project,
       location: process.env.GOOGLE_CLOUD_LOCATION?.trim() || "global",
       httpOptions: {
-        timeout: 15000,
+        timeout: 12000,
         retryOptions: { attempts: 1 },
       },
       ...(credentials ? { googleAuthOptions: { credentials } } : {}),
@@ -59,7 +70,7 @@ function getApiKeyClient(): GoogleGenAI | null {
       apiKey,
       apiVersion: "v1beta",
       httpOptions: {
-        timeout: 15000,
+        timeout: 12000,
         retryOptions: { attempts: 1 },
       },
     });
@@ -190,8 +201,8 @@ export interface GenerateJsonOptions {
 }
 
 /**
- * Executes a Gemini operation on the primary model and automatically falls back
- * to GEMINI_FALLBACK_MODEL if the primary model is unavailable or overloaded.
+ * Executes a Gemini operation on the primary model and automatically cascades
+ * through GEMINI_FALLBACK_CHAIN if a model is overloaded, unavailable, or times out.
  */
 export async function runWithModelFallback<T>(
   primaryModel: string,
@@ -202,23 +213,30 @@ export async function runWithModelFallback<T>(
   ) => Promise<T>,
   fallbackModel = GEMINI_FALLBACK_MODEL
 ): Promise<{ result: T; backend: "vertexai" | "api_key"; modelUsed: string }> {
-  try {
-    const { result, backend } = await runWithGeminiFallback((ai, backend) =>
-      operation(ai, primaryModel, backend)
-    );
-    return { result, backend, modelUsed: primaryModel };
-  } catch (primaryErr) {
-    console.warn(
-      `Primary model "${primaryModel}" failed (${formatAiErrorMessage(primaryErr)}), falling back to "${fallbackModel}".`
-    );
-    if (fallbackModel && fallbackModel !== primaryModel) {
+  const candidates = Array.from(
+    new Set([primaryModel, fallbackModel, ...GEMINI_FALLBACK_CHAIN].filter(Boolean))
+  );
+
+  let lastErr: unknown;
+  for (let i = 0; i < candidates.length; i++) {
+    const candidate = candidates[i];
+    try {
       const { result, backend } = await runWithGeminiFallback((ai, backend) =>
-        operation(ai, fallbackModel, backend)
+        operation(ai, candidate, backend)
       );
-      return { result, backend, modelUsed: fallbackModel };
+      return { result, backend, modelUsed: candidate };
+    } catch (err) {
+      lastErr = err;
+      const next = candidates[i + 1];
+      if (next) {
+        console.warn(
+          `Model "${candidate}" failed (${formatAiErrorMessage(err)}), falling back to "${next}".`
+        );
+      }
     }
-    throw primaryErr;
   }
+
+  throw lastErr instanceof Error ? lastErr : new Error(String(lastErr));
 }
 
 /**

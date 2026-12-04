@@ -580,8 +580,12 @@ export default function MarketingHomePage() {
               isUr ? "text-right" : "text-left"
             }`}
           >
-            <p className="text-xs font-semibold uppercase tracking-wider text-[#6F5A60]">
-              Why Homes Need This
+            <p className={`text-xs font-semibold uppercase tracking-wider text-[#6F5A60] ${copyFont}`}>
+              {isUr
+                ? "گھریلو ضرورت"
+                : lang === "roman"
+                  ? "Gharano ki Zaroorat"
+                  : "Why Homes Need This"}
             </p>
             <h2
               className={`text-[#28030F] ${
@@ -595,21 +599,29 @@ export default function MarketingHomePage() {
             <p className={`text-[15px] leading-relaxed text-[#6F5A60] ${copyFont}`}>
               {t.marketing.problemSubtitle}
             </p>
-            <div dir="ltr" className="grid grid-cols-2 gap-3 pt-2 text-left">
+            <div dir={isUr ? "rtl" : "ltr"} className={`grid grid-cols-2 gap-3 pt-2 ${isUr ? "text-right" : "text-left"}`}>
               <div className="rounded-2xl border border-[#EAE3DC] bg-white p-4">
                 <p className="font-data text-2xl font-semibold text-[#28030F]">
                   0
                 </p>
-                <p className="mt-0.5 text-xs text-[#6F5A60]">
-                  Logins for parents
+                <p className={`mt-0.5 text-xs text-[#6F5A60] ${copyFont}`}>
+                  {isUr
+                    ? "والدین کے لیے لاگ ان"
+                    : lang === "roman"
+                      ? "Waldain ke liye logins"
+                      : "Logins for parents"}
                 </p>
               </div>
               <div className="rounded-2xl border border-[#EAE3DC] bg-white p-4">
                 <p className="font-data text-2xl font-semibold text-[#28030F]">
-                  14 Days
+                  {isUr ? "14 دن" : "14 Days"}
                 </p>
-                <p className="mt-0.5 text-xs text-[#6F5A60]">
-                  Clinic brief history
+                <p className={`mt-0.5 text-xs text-[#6F5A60] ${copyFont}`}>
+                  {isUr
+                    ? "کلینک بریف ریکارڈ"
+                    : lang === "roman"
+                      ? "Clinic brief history"
+                      : "Clinic brief history"}
                 </p>
               </div>
             </div>
@@ -665,19 +677,39 @@ export default function MarketingHomePage() {
       <section className="px-5 py-14 sm:px-8">
         <div className="mx-auto max-w-[1140px] rounded-3xl border border-[#EAE3DC] bg-[#F6F2ED] p-6 sm:p-10 space-y-7">
           <div className="flex flex-wrap items-end justify-between gap-4">
-            <div>
-              <p className="text-xs font-semibold uppercase tracking-wider text-[#6F5A60]">
-                Simple Family Rollout
+            <div dir={isUr ? "rtl" : "ltr"} className={isUr ? "text-right" : "text-left"}>
+              <p className={`text-xs font-semibold uppercase tracking-wider text-[#6F5A60] ${copyFont}`}>
+                {isUr
+                  ? "آسان خاندانی شروعات"
+                  : lang === "roman"
+                    ? "Aasaan Family Setup"
+                    : "Simple Family Rollout"}
               </p>
-              <h2 className="font-editorial mt-1.5 text-3xl tracking-[-0.02em] text-[#28030F] sm:text-[36px]">
-                Setup takes 2 minutes. Daily care takes 10 seconds.
+              <h2
+                className={`mt-1.5 text-[#28030F] ${
+                  isUr
+                    ? "urdu-display text-3xl sm:text-4xl"
+                    : "font-editorial text-3xl tracking-[-0.02em] sm:text-[36px]"
+                }`}
+              >
+                {isUr
+                  ? "سیٹ اپ صرف 2 منٹ، روزانہ دیکھ بھال 10 سیکنڈ میں۔"
+                  : lang === "roman"
+                    ? "Setup sirf 2 minute mein. Rozana khyal sirf 10 second mein."
+                    : "Setup takes 2 minutes. Daily care takes 10 seconds."}
               </h2>
             </div>
             <Link
               href="/auth?mode=signup"
-              className="inline-flex items-center gap-1.5 rounded-xl bg-[#28030F] px-4 py-2 text-xs font-medium text-white hover:bg-[#3e0b1b]"
+              className={`inline-flex items-center gap-1.5 rounded-xl bg-[#28030F] px-4 py-2 text-xs font-medium text-white hover:bg-[#3e0b1b] ${copyFont}`}
             >
-              <span>Start 4-step wizard</span>
+              <span>
+                {isUr
+                  ? "سیٹ اپ شروع کریں"
+                  : lang === "roman"
+                    ? "4-Step Setup Shuru Karein"
+                    : "Start 4-step wizard"}
+              </span>
               <ArrowRight className="h-3.5 w-3.5" />
             </Link>
           </div>
@@ -689,22 +721,46 @@ export default function MarketingHomePage() {
                 idx: 0 as const,
                 step: "01",
                 Icon: Smartphone,
-                title: "Pair parent's phone",
-                summary: "Add name & daily schedule once.",
+                title: isUr
+                  ? "والدین کا فون جوڑیں"
+                  : lang === "roman"
+                    ? "Parent ka phone jorein"
+                    : "Pair parent's phone",
+                summary: isUr
+                  ? "ایک بار نام اور دوائیوں کا وقت لکھیں۔"
+                  : lang === "roman"
+                    ? "Ek dafa naam aur dawai schedule daalein."
+                    : "Add name & daily schedule once.",
               },
               {
                 idx: 1 as const,
                 step: "02",
                 Icon: Mic,
-                title: "Speak Urdu or snap meter",
-                summary: "One tap logs meds & BP/sugar.",
+                title: isUr
+                  ? "اردو میں بولیں یا میٹر دکھائیں"
+                  : lang === "roman"
+                    ? "Urdu mein bolein ya meter dikhaein"
+                    : "Speak Urdu or snap meter",
+                summary: isUr
+                  ? "ایک ٹیپ سے دوا اور بی پی/شوگر محفوظ۔"
+                  : lang === "roman"
+                    ? "Ek tap se dawai aur BP/sugar save ho jata hai."
+                    : "One tap logs meds & BP/sugar.",
               },
               {
                 idx: 2 as const,
                 step: "03",
                 Icon: Activity,
-                title: "Family + doctor sync",
-                summary: "Live alerts & printable clinic brief.",
+                title: isUr
+                  ? "فیملی اور ڈاکٹر بریف ہم وقت"
+                  : lang === "roman"
+                    ? "Family + Doctor Sync"
+                    : "Family + doctor sync",
+                summary: isUr
+                  ? "فوری الرٹس اور پرنٹ ایبل کلینک رپورٹ۔"
+                  : lang === "roman"
+                    ? "Live alerts aur printable clinic brief."
+                    : "Live alerts & printable clinic brief.",
               },
             ].map((item) => {
               const Icon = item.Icon;
@@ -713,8 +769,11 @@ export default function MarketingHomePage() {
                 <button
                   key={item.step}
                   type="button"
+                  dir={isUr ? "rtl" : "ltr"}
                   onClick={() => setActiveRolloutStep(item.idx)}
-                  className={`flex items-start gap-3.5 rounded-2xl border p-4 text-left transition cursor-pointer ${
+                  className={`flex items-start gap-3.5 rounded-2xl border p-4 transition cursor-pointer ${
+                    isUr ? "text-right" : "text-left"
+                  } ${
                     active
                       ? "border-[#28030F] bg-white shadow-heidi-sm"
                       : "border-[#EAE3DC] bg-white/60 hover:bg-white"
@@ -729,14 +788,14 @@ export default function MarketingHomePage() {
                   >
                     <Icon className="h-4 w-4" />
                   </span>
-                  <div>
+                  <div className="min-w-0 flex-1">
                     <p className="font-data text-[10px] font-semibold uppercase tracking-wider text-[#8A757B]">
-                      Step {item.step}
+                      {isUr ? `مرحلہ ${item.step}` : `Step ${item.step}`}
                     </p>
-                    <p className="mt-0.5 text-sm font-semibold text-[#28030F]">
+                    <p className={`mt-0.5 text-sm font-semibold text-[#28030F] ${copyFont}`}>
                       {item.title}
                     </p>
-                    <p className="mt-0.5 text-xs text-[#6F5A60]">
+                    <p className={`mt-0.5 text-xs text-[#6F5A60] ${copyFont}`}>
                       {item.summary}
                     </p>
                   </div>
@@ -749,20 +808,32 @@ export default function MarketingHomePage() {
           <div className="rounded-2xl border border-[#EAE3DC] bg-white p-6 sm:p-7 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-6">
             {activeRolloutStep === 0 && (
               <>
-                <div className="space-y-1.5 max-w-xl">
-                  <p className="text-xs font-semibold uppercase tracking-wider text-[#8A757B]">
-                    Step 01 · Zero-Password Handoff
+                <div dir={isUr ? "rtl" : "ltr"} className={`space-y-1.5 max-w-xl ${isUr ? "text-right" : "text-left"}`}>
+                  <p className={`text-xs font-semibold uppercase tracking-wider text-[#8A757B] ${copyFont}`}>
+                    {isUr
+                      ? "مرحلہ 01 · بغیر پاسورڈ رسائی"
+                      : lang === "roman"
+                        ? "Step 01 · Bina Password Setup"
+                        : "Step 01 · Zero-Password Handoff"}
                   </p>
-                  <h3 className="font-editorial text-2xl text-[#28030F]">
-                    Send one WhatsApp link. They never type an email.
+                  <h3 className={isUr ? "urdu-display text-2xl text-[#28030F]" : "font-editorial text-2xl text-[#28030F]"}>
+                    {isUr
+                      ? "صرف ایک واٹس ایپ لنک بھیجیں — ای میل کی ضرورت نہیں۔"
+                      : lang === "roman"
+                        ? "Ek WhatsApp link bhejein — parents ko email nahi likhni paregi."
+                        : "Send one WhatsApp link. They never type an email."}
                   </h3>
-                  <p className="text-sm text-[#6F5A60]">
-                    Once installed to their Home Screen, the app remembers your family pairing code automatically and opens straight into Urdu voice mode.
+                  <p className={`text-sm text-[#6F5A60] ${copyFont}`}>
+                    {isUr
+                      ? "ہوم اسکرین پر لگنے کے بعد ایپ خود بخود خاندانی کوڈ یاد رکھتی ہے اور براہ راست اردو آواز میں کھلتی ہے۔"
+                      : lang === "roman"
+                        ? "Home screen par install hone ke baad app khud family pairing code yaad rakhti hai aur seedha Urdu voice mode mein khulti hai."
+                        : "Once installed to their Home Screen, the app remembers your family pairing code automatically and opens straight into Urdu voice mode."}
                   </p>
                 </div>
                 <div className="shrink-0 rounded-2xl border border-[#EAE3DC] bg-[#FCFAF8] px-5 py-4 text-center">
-                  <p className="text-[10px] font-semibold uppercase tracking-wider text-[#8A757B]">
-                    Pairing Code
+                  <p className={`text-[10px] font-semibold uppercase tracking-wider text-[#8A757B] ${copyFont}`}>
+                    {isUr ? "خاندانی کوڈ" : lang === "roman" ? "Pairing Code" : "Pairing Code"}
                   </p>
                   <p className="font-data mt-1 text-2xl font-semibold text-[#28030F]">
                     ABBA-640
@@ -772,15 +843,27 @@ export default function MarketingHomePage() {
             )}
             {activeRolloutStep === 1 && (
               <>
-                <div className="space-y-1.5 max-w-xl">
-                  <p className="text-xs font-semibold uppercase tracking-wider text-[#8A757B]">
-                    Step 02 · Spoken Check-ins &amp; Meter OCR
+                <div dir={isUr ? "rtl" : "ltr"} className={`space-y-1.5 max-w-xl ${isUr ? "text-right" : "text-left"}`}>
+                  <p className={`text-xs font-semibold uppercase tracking-wider text-[#8A757B] ${copyFont}`}>
+                    {isUr
+                      ? "مرحلہ 02 · اردو بات چیت اور میٹر اسکین"
+                      : lang === "roman"
+                        ? "Step 02 · Urdu Awaaz aur Meter Scan"
+                        : "Step 02 · Spoken Check-ins & Meter OCR"}
                   </p>
-                  <h3 className="font-editorial text-2xl text-[#28030F]">
-                    Parents speak naturally — no tiny checkboxes.
+                  <h3 className={isUr ? "urdu-display text-2xl text-[#28030F]" : "font-editorial text-2xl text-[#28030F]"}>
+                    {isUr
+                      ? "والدین قدرتی انداز میں بولیں — کوئی پیچیدہ بٹن نہیں۔"
+                      : lang === "roman"
+                        ? "Waldain aam lehje mein bolein — koi chhote checkboxes nahi."
+                        : "Parents speak naturally — no tiny checkboxes."}
                   </h3>
-                  <p className="text-sm text-[#6F5A60]">
-                    Gemini extracts symptoms, sleep quality, and medication adherence from everyday Pakistani Urdu while validating blurry meter photos before logging.
+                  <p className={`text-sm text-[#6F5A60] ${copyFont}`}>
+                    {isUr
+                      ? "اے آئی پاکستانی اردو سے علامات، نیند اور دوائیوں کی تفصیل سمجھتا ہے اور دھندلی تصویر پر دوبارہ فوٹو مانگتا ہے۔"
+                      : lang === "roman"
+                        ? "Gemini rozmarra Pakistani Urdu se alamaat, neend aur dawai ka hisaab samajhta hai aur dhundli meter photo ko safely dobara maangta hai."
+                        : "Gemini extracts symptoms, sleep quality, and medication adherence from everyday Pakistani Urdu while validating blurry meter photos before logging."}
                   </p>
                 </div>
                 <div className="shrink-0 rounded-2xl border border-[#EAE3DC] bg-[#FCFAF8] px-5 py-4 space-y-1">
@@ -795,23 +878,35 @@ export default function MarketingHomePage() {
             )}
             {activeRolloutStep === 2 && (
               <>
-                <div className="space-y-1.5 max-w-xl">
-                  <p className="text-xs font-semibold uppercase tracking-wider text-[#8A757B]">
-                    Step 03 · Caregiver Portal &amp; Clinic PDF
+                <div dir={isUr ? "rtl" : "ltr"} className={`space-y-1.5 max-w-xl ${isUr ? "text-right" : "text-left"}`}>
+                  <p className={`text-xs font-semibold uppercase tracking-wider text-[#8A757B] ${copyFont}`}>
+                    {isUr
+                      ? "مرحلہ 03 · فیملی پورٹل اور ڈاکٹر رپورٹ"
+                      : lang === "roman"
+                        ? "Step 03 · Caregiver Portal aur Clinic PDF"
+                        : "Step 03 · Caregiver Portal & Clinic PDF"}
                   </p>
-                  <h3 className="font-editorial text-2xl text-[#28030F]">
-                    Walk into every appointment with 14 days of proof.
+                  <h3 className={isUr ? "urdu-display text-2xl text-[#28030F]" : "font-editorial text-2xl text-[#28030F]"}>
+                    {isUr
+                      ? "ہر کلینک وزٹ پر 14 دن کی مکمل رپورٹ ساتھ لے جائیں۔"
+                      : lang === "roman"
+                        ? "Har doctor appointment mein 14 din ka pakka record sath le jayein."
+                        : "Walk into every appointment with 14 days of proof."}
                   </h3>
-                  <p className="text-sm text-[#6F5A60]">
-                    See multi-day BP and blood sugar curves from anywhere, switch between parents in one click, and print or share a 1-page physician summary.
+                  <p className={`text-sm text-[#6F5A60] ${copyFont}`}>
+                    {isUr
+                      ? "دنیا کے کسی بھی کونے سے والدین کا بی پی اور شوگر گراف دیکھیں اور ایک صفحے کا طبی خلاصہ پرنٹ یا شیئر کریں۔"
+                      : lang === "roman"
+                        ? "Kahin se bhi waldain ke BP aur sugar graphs dekhein, ek click mein switch karein, aur 1-page doctor summary print ya share karein."
+                        : "See multi-day BP and blood sugar curves from anywhere, switch between parents in one click, and print or share a 1-page physician summary."}
                   </p>
                 </div>
                 <div className="shrink-0 rounded-2xl border border-[#EAE3DC] bg-[#FCFAF8] px-5 py-4 text-right">
                   <p className="font-data text-2xl font-semibold text-[#28030F]">
                     130/82 <span className="text-xs font-normal text-[#6F5A60]">mmHg</span>
                   </p>
-                  <p className="text-[11px] text-[#6F5A60]">
-                    14-Day Average · Printable PDF
+                  <p className={`text-[11px] text-[#6F5A60] ${copyFont}`}>
+                    {isUr ? "14 دن کا اوسط · پی ڈی ایف" : "14-Day Average · Printable PDF"}
                   </p>
                 </div>
               </>
@@ -831,7 +926,13 @@ export default function MarketingHomePage() {
           >
             <div dir="ltr" className="inline-flex items-center gap-2 rounded-xl border border-[#EAE3DC] bg-white px-3 py-1.5 text-xs font-medium text-[#28030F]">
               <ShieldCheck className="h-4 w-4" />
-              <span>Built-in Clinical Guardrails</span>
+              <span className={copyFont}>
+                {isUr
+                  ? "بلٹ ان طبی حفاظتی حدود"
+                  : lang === "roman"
+                    ? "Built-in Clinical Guardrails"
+                    : "Built-in Clinical Guardrails"}
+              </span>
             </div>
             <h2
               className={`text-[#28030F] ${
@@ -845,12 +946,20 @@ export default function MarketingHomePage() {
             <p className={`text-sm leading-relaxed text-[#6F5A60] ${copyFont}`}>
               {t.marketing.safetySubtitle}
             </p>
-            <div dir="ltr" className="border-t border-[#EAE3DC] pt-4 text-left text-xs text-[#6F5A60] space-y-1.5">
-              <p className="font-semibold text-[#28030F]">
-                Emergency Fallback Protocol
+            <div dir={isUr ? "rtl" : "ltr"} className={`border-t border-[#EAE3DC] pt-4 text-xs text-[#6F5A60] space-y-1.5 ${isUr ? "text-right" : "text-left"}`}>
+              <p className={`font-semibold text-[#28030F] ${copyFont}`}>
+                {isUr
+                  ? "ایمرجنسی فال بیک پروٹوکول"
+                  : lang === "roman"
+                    ? "Emergency Fallback Protocol"
+                    : "Emergency Fallback Protocol"}
               </p>
-              <p>
-                Chest pain, severe breathlessness, or critical readings bypass routine queues and surface 1-tap Rescue 1122 + family alerts.
+              <p className={copyFont}>
+                {isUr
+                  ? "سینے میں درد، سانس کی شدید تکلیف یا خطرناک ریڈنگ پر فوری ریسکیو 1122 اور خاندانی الرٹ جاری ہوتا ہے۔"
+                  : lang === "roman"
+                    ? "Seene mein dard, saans phoolne ya khatarnak reading par foran Rescue 1122 aur family alert chalta hai."
+                    : "Chest pain, severe breathlessness, or critical readings bypass routine queues and surface 1-tap Rescue 1122 + family alerts."}
               </p>
             </div>
           </div>
@@ -1086,8 +1195,8 @@ export default function MarketingHomePage() {
             dir={isUr ? "rtl" : "ltr"}
             className={`lg:col-span-4 space-y-4 ${isUr ? "text-right" : "text-left"}`}
           >
-            <p className="text-xs font-semibold uppercase tracking-wider text-[#6F5A60]">
-              FAQ
+            <p className={`text-xs font-semibold uppercase tracking-wider text-[#6F5A60] ${copyFont}`}>
+              {isUr ? "عام سوالات" : "FAQ"}
             </p>
             <h2
               className={`text-[#28030F] ${
@@ -1098,16 +1207,26 @@ export default function MarketingHomePage() {
             >
               {t.marketing.faqTitle}
             </h2>
-            <p className="text-sm leading-relaxed text-[#6F5A60]" dir="ltr">
-              Common questions from families before setting up SehatSaathi on their parent&apos;s phone.
+            <p className={`text-sm leading-relaxed text-[#6F5A60] ${copyFont}`}>
+              {isUr
+                ? "والدین کے فون پر صحت ساتھی لگانے سے پہلے خاندانوں کے عام سوالات۔"
+                : lang === "roman"
+                  ? "Waldain ke phone par SehatSaathi lagane se pehle gharano ke aam sawalat."
+                  : "Common questions from families before setting up SehatSaathi on their parent's phone."}
             </p>
             <Link
               href="/patient"
               dir="ltr"
-              className="inline-flex items-center gap-1.5 rounded-xl border border-[#EAE3DC] bg-white px-4 py-2 text-xs font-medium text-[#28030F] hover:bg-[#F6F2ED]"
+              className={`inline-flex items-center gap-1.5 rounded-xl border border-[#EAE3DC] bg-white px-4 py-2 text-xs font-medium text-[#28030F] hover:bg-[#F6F2ED] ${copyFont}`}
             >
               <KeyRound className="h-3.5 w-3.5" />
-              <span>Try Parent Pairing Gate</span>
+              <span>
+                {isUr
+                  ? "والدین کوڈ آزمائیں"
+                  : lang === "roman"
+                    ? "Parent Pairing Gate Kholien"
+                    : "Try Parent Pairing Gate"}
+              </span>
             </Link>
           </div>
 

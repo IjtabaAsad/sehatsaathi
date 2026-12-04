@@ -569,8 +569,12 @@ export function PatientAppView({
         setAudioLevel(0);
         void audioCtx.close();
 
+        const isAppleAudio =
+          typeof navigator !== "undefined" &&
+          /iPhone|iPad|iPod|Safari/i.test(navigator.userAgent) &&
+          !/Chrome|CriOS|Android/i.test(navigator.userAgent);
         const blob = new Blob(audioChunksRef.current, {
-          type: recorder.mimeType || "audio/webm",
+          type: recorder.mimeType || (isAppleAudio ? "audio/mp4" : "audio/webm"),
         });
         if (blob.size > 0) void submitVoiceAudio(blob);
       };
@@ -873,17 +877,18 @@ export function PatientAppView({
               </div>
             )}
 
-          {/* Warm Greeting + A / A+ / A++ Display Size Toggle */}
+          {/* Warm Greeting (ALWAYS Left-Aligned) + A / A+ / A++ Display Size Toggle */}
           <section className="flex items-end justify-between gap-3 pt-1">
-            <div
-              dir={isUrdu ? "rtl" : "ltr"}
-              className={`min-w-0 flex-1 ${isUrdu ? "text-right" : "text-left"}`}
-            >
-              <p className={`text-sm font-medium text-[#2B6433] ${copyFont}`}>
+            <div dir="ltr" className="min-w-0 flex-1 text-left">
+              <p
+                dir="ltr"
+                className={`text-left text-sm font-medium text-[#2B6433] ${copyFont}`}
+              >
                 {t.patient.greetingPrefix}
               </p>
               <h1
-                className={`mt-0.5 tracking-tight text-[#28030F] truncate ${displayFontClass(
+                dir="ltr"
+                className={`mt-0.5 text-left tracking-tight text-[#28030F] truncate ${displayFontClass(
                   patient?.name,
                   false
                 )} ${sc.greetingName}`}
