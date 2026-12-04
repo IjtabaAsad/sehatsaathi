@@ -1,4 +1,4 @@
-import { NextResponse } from "next/server";
+import { NextResponse, after } from "next/server";
 import { Type, type Schema } from "@google/genai";
 import { runTriageAgent } from "@/lib/agents/triage";
 import { resolvePatientId } from "@/lib/clinical";
@@ -263,10 +263,40 @@ CRITICAL SAFETY RULE:
       throw new Error(`Failed logging VisionAgent event: ${eventError.message}`);
     }
 
-    const triage = await runTriageAgent({
-      patientId,
-      triggerSource: "VisionAgent",
+    const immediateIsEmergency =
+      extracted.device_type === "bp"
+        ? (extracted.systolic ?? 0) >= 180 || (extracted.diastolic ?? 0) >= 120
+        : (extracted.sugar_mg_dl ?? 0) >= 350 || (extracted.sugar_mg_dl ?? 100) < 55;
+    const immediateRiskLevel = immediateIsEmergency
+      ? "red"
+      : extracted.device_type === "bp" &&
+          ((extracted.systolic ?? 0) >= 160 || (extracted.diastolic ?? 0) >= 95)
+        ? "red"
+        : extracted.device_type === "bp" &&
+            ((extracted.systolic ?? 0) > 140 || (extracted.diastolic ?? 0) > 90)
+          ? "amber"
+          : extracted.device_type === "sugar" && (extracted.sugar_mg_dl ?? 0) > 200
+            ? "amber"
+            : "green";
+
+    after(async () => {
+      try {
+        await runTriageAgent({
+          patientId,
+          triggerSource: "VisionAgent",
+        });
+      } catch (triageErr) {
+        console.warn(
+          "Background TriageAgent after VisionAgent failed:",
+          formatAiErrorMessage(triageErr)
+        );
+      }
     });
+
+    const triage = {
+      risk_level: immediateRiskLevel,
+      is_emergency: immediateIsEmergency,
+    };
 
     const confirmationUr =
       extracted.device_type === "bp"

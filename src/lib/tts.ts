@@ -105,7 +105,8 @@ async function synthesizeWithGemini(
           },
         },
       }),
-    GEMINI_TTS_FALLBACK_MODEL
+    GEMINI_TTS_FALLBACK_MODEL,
+    [GEMINI_TTS_MODEL, GEMINI_TTS_FALLBACK_MODEL]
   );
 
   const parts = response.candidates?.[0]?.content?.parts ?? [];

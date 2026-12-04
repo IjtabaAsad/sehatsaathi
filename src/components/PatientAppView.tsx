@@ -346,6 +346,28 @@ export function PatientAppView({
     }
   }
 
+  function primeSafariAudio() {
+    if (typeof window === "undefined") return;
+    try {
+      if (!audioElRef.current) {
+        audioElRef.current = new Audio();
+      }
+      const el = audioElRef.current;
+      // Silent tiny 1-sample WAV data URI unlocks Safari WebKit autoplay inside user gesture
+      el.src =
+        "data:audio/wav;base64,UklGRigAAABXQVZFZm10IBIAAAABAAEARKwAAIhYAQACABAAAABkYXRhAgAAAAEA";
+      const p = el.play();
+      if (p && typeof p.catch === "function") {
+        p.then(() => {
+          el.pause();
+          el.currentTime = 0;
+        }).catch(() => undefined);
+      }
+    } catch {
+      // Ignore audio prime failures
+    }
+  }
+
   function speakBrowserFallback(text: string) {
     if (typeof window === "undefined" || !("speechSynthesis" in window)) {
       setTtsState("idle");
@@ -378,7 +400,9 @@ export function PatientAppView({
     setTtsState("loading");
 
     try {
-      if (audioElRef.current) audioElRef.current.pause();
+      const el = audioElRef.current ?? new Audio();
+      audioElRef.current = el;
+      el.pause();
 
       const res = await fetch("/api/tts", {
         method: "POST",
@@ -396,34 +420,33 @@ export function PatientAppView({
       }
       const blob = await res.blob();
       const url = URL.createObjectURL(blob);
-      const audio = new Audio(url);
-      audioElRef.current = audio;
+      el.src = url;
 
       // Subtle speaking amplitude animation synced to playback
       const pulseSpeaking = () => {
-        if (!audio.paused && !audio.ended) {
+        if (!el.paused && !el.ended) {
           setAudioLevel(0.45 + Math.random() * 0.4);
           levelRafRef.current = requestAnimationFrame(pulseSpeaking);
         }
       };
 
-      audio.onplay = () => {
+      el.onplay = () => {
         setTtsState("playing");
         pulseSpeaking();
       };
-      audio.onended = () => {
+      el.onended = () => {
         URL.revokeObjectURL(url);
         if (levelRafRef.current) cancelAnimationFrame(levelRafRef.current);
         setAudioLevel(0);
         setTtsState("idle");
       };
-      audio.onerror = () => {
+      el.onerror = () => {
         URL.revokeObjectURL(url);
         if (levelRafRef.current) cancelAnimationFrame(levelRafRef.current);
         setAudioLevel(0);
         speakBrowserFallback(clean);
       };
-      await audio.play();
+      await el.play();
     } catch {
       setAudioLevel(0);
       speakBrowserFallback(clean);
@@ -433,6 +456,7 @@ export function PatientAppView({
   async function submitVoiceText(text: string) {
     const trimmed = text.trim();
     if (!trimmed || voiceLoading) return;
+    primeSafariAudio();
     if (typeof navigator !== "undefined") navigator.vibrate?.(12);
     setVoiceLoading(true);
     setVoiceError(null);
@@ -516,6 +540,7 @@ export function PatientAppView({
     if (typeof navigator !== "undefined") navigator.vibrate?.(15);
 
     if (isRecording) {
+      primeSafariAudio();
       setIsRecording(false);
       mediaRecorderRef.current?.stop();
       return;
@@ -1049,7 +1074,15 @@ export function PatientAppView({
                           ) : (
                             <Volume2 className="h-3.5 w-3.5 text-[#28030F]" />
                           )}
-                          <span>{t.patient.playReply}</span>
+                          <span>
+                            {ttsState === "loading"
+                              ? isUrdu
+                                ? "آواز تیار ہو رہی ہے..."
+                                : lang === "roman"
+                                  ? "Awaaz tayyar ho rahi hai..."
+                                  : "Preparing voice..."
+                              : t.patient.playReply}
+                          </span>
                         </button>
                       </div>
                     )}

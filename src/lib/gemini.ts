@@ -7,19 +7,15 @@ import {
 } from "@google/genai";
 
 export const GEMINI_FLASH_MODEL =
-  process.env.GEMINI_MODEL?.trim() || "gemini-2.5-flash";
+  process.env.GEMINI_MODEL?.trim() || "gemini-3.5-flash-lite";
 
 export const GEMINI_FALLBACK_MODEL =
-  process.env.GEMINI_FALLBACK_MODEL?.trim() || "gemini-2.5-flash-lite";
+  process.env.GEMINI_FALLBACK_MODEL?.trim() || "gemini-3.8-flash";
 
 export const GEMINI_FALLBACK_CHAIN = Array.from(
   new Set([
     GEMINI_FLASH_MODEL,
     GEMINI_FALLBACK_MODEL,
-    "gemini-2.5-flash-lite",
-    "gemini-2.5-flash",
-    "gemini-3.5-flash-lite",
-    "gemini-3.8-flash",
   ])
 );
 
@@ -202,7 +198,7 @@ export interface GenerateJsonOptions {
 
 /**
  * Executes a Gemini operation on the primary model and automatically cascades
- * through GEMINI_FALLBACK_CHAIN if a model is overloaded, unavailable, or times out.
+ * through the supplied candidate models if a model is overloaded or times out.
  */
 export async function runWithModelFallback<T>(
   primaryModel: string,
@@ -211,10 +207,19 @@ export async function runWithModelFallback<T>(
     model: string,
     backend: "vertexai" | "api_key"
   ) => Promise<T>,
-  fallbackModel = GEMINI_FALLBACK_MODEL
+  fallbackModel = GEMINI_FALLBACK_MODEL,
+  explicitCandidates?: string[]
 ): Promise<{ result: T; backend: "vertexai" | "api_key"; modelUsed: string }> {
   const candidates = Array.from(
-    new Set([primaryModel, fallbackModel, ...GEMINI_FALLBACK_CHAIN].filter(Boolean))
+    new Set(
+      (
+        explicitCandidates ?? [
+          primaryModel,
+          fallbackModel,
+          ...GEMINI_FALLBACK_CHAIN,
+        ]
+      ).filter(Boolean)
+    )
   );
 
   let lastErr: unknown;

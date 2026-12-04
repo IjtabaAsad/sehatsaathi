@@ -1,4 +1,4 @@
-import { NextResponse } from "next/server";
+import { NextResponse, after } from "next/server";
 import { Type, type Part, type Schema } from "@google/genai";
 import { runTriageAgent } from "@/lib/agents/triage";
 import { resolvePatientId } from "@/lib/clinical";
@@ -58,17 +58,17 @@ const VOICE_SCHEMA: Schema = {
     agent_reply_urdu: {
       type: Type.STRING,
       description:
-        "Warm, gentle 2-sentence reply strictly in pure Urdu script (اردو) suitable for natural speech synthesis. Never include English letters.",
+        "Warm, comforting 1-sentence reply (max 15 words) strictly in pure Urdu script (اردو) for fast natural speech synthesis. Never include English letters.",
     },
     agent_reply_roman: {
       type: Type.STRING,
       description:
-        "Warm, gentle 2-sentence reply strictly in conversational Roman Urdu.",
+        "Warm, comforting 1-sentence reply (max 15 words) strictly in conversational Roman Urdu.",
     },
     agent_reply_en: {
       type: Type.STRING,
       description:
-        "Warm, clear 2-sentence reply strictly in plain English (no Urdu/Roman words).",
+        "Warm, clear 1-sentence reply (max 15 words) strictly in plain English (no Urdu/Roman words).",
     },
   },
   required: [
@@ -217,25 +217,41 @@ CLINICAL EXTRACTION:
       throw new Error(`Failed logging VoiceAgent event: ${eventError.message}`);
     }
 
-    let triage = null;
-    try {
-      triage = await runTriageAgent({
-        patientId,
-        triggerSource: "VoiceAgent",
-      });
-    } catch (triageErr) {
-      console.warn(
-        "VoiceAgent saved check-in but TriageAgent timed out/failed:",
-        formatAiErrorMessage(triageErr)
+    // Compute immediate clinical risk deterministically so the parent's phone
+    // gets the response in ~2-3s, while deep 14-day AI Triage + Escalation
+    // runs asynchronously in Next.js after() for the caregiver dashboard.
+    const immediateIsEmergency =
+      extracted.severity === "high" &&
+      extracted.symptoms.some((s) =>
+        /chest|breath|faint|unconscious|seene|saans/i.test(s)
       );
-      triage = {
-        risk_level:
-          extracted.severity === "high"
-            ? "red"
-            : extracted.severity === "moderate"
-              ? "amber"
-              : "green",
-        is_emergency: extracted.severity === "high",
+    const immediateRiskLevel =
+      extracted.severity === "high"
+        ? "red"
+        : extracted.severity === "moderate" || !extracted.meds_taken
+          ? "amber"
+          : "green";
+
+    after(async () => {
+      try {
+        await runTriageAgent({
+          patientId,
+          triggerSource: "VoiceAgent",
+        });
+      } catch (triageErr) {
+        console.warn(
+          "Background TriageAgent after VoiceAgent failed:",
+          formatAiErrorMessage(triageErr)
+        );
+      }
+    });
+
+    return NextResponse.json({
+      ok: true,
+      checkin,
+      triage: {
+        risk_level: immediateRiskLevel,
+        is_emergency: immediateIsEmergency,
         reason: extracted.agent_reply_en,
         reason_ur: extracted.agent_reply_urdu,
         reason_roman: extracted.agent_reply_roman,
@@ -243,13 +259,7 @@ CLINICAL EXTRACTION:
         caregiver_guidance: extracted.agent_reply_en,
         guardrail_note: null,
         escalation: null,
-      };
-    }
-
-    return NextResponse.json({
-      ok: true,
-      checkin,
-      triage,
+      },
     });
   } catch (error) {
     console.error("VoiceAgent error:", error);
